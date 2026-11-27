@@ -302,3 +302,7 @@ button.btn { cursor: pointer; }
 .btn[hidden] { display: none; }
 .sign-out { margin: 0.6rem 0 1.4rem; }
 .session-end { font-size: 0.92rem; }
+
+/* The sign-in code the QR of another device carries (c.html). */
+.sign-in-code { font-family: var(--serif); font-size: 2.4rem; letter-spacing: 0.2em; color: var(--gold); text-align: center; margin: 1rem 0 1.4rem; }
+.sign-in-code[hidden] { display: none; }

@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.conjunction.game",
+      "sha256_cert_fingerprints": [
+        "01:6F:FE:21:2F:C6:0F:45:AC:DE:25:49:4D:7D:A5:07:8E:EF:2C:C0:04:46:9F:5A:5D:24:71:26:61:B7:69:A7"
+      ]
+    }
+  }
+]

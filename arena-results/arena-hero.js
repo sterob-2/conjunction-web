@@ -4,19 +4,18 @@ const results = document.getElementById("arena-results");
 const rendered = new Set();
 let week;
 
+// arena-gate.js hands over the week it read with the website session before it shows the results.
+results.addEventListener("arena-week", event => { week = event.detail; });
+
 async function renderSelectedHero() {
-    if (results.hidden) return;
+    if (results.hidden || !week) return;
     const entry = linkedEntry() ?? (wide.matches ? results.querySelector(".entry") : null);
     if (!entry || rendered.has(entry)) return;
     rendered.add(entry);
     const gear = entry.querySelector("[data-paperdoll]");
     const wheel = entry.querySelector("[data-wheel]");
     try {
-        week ??= fetch(results.dataset.week).then(response => {
-            if (!response.ok) throw new Error(`Week data returned ${response.status}`);
-            return response.json();
-        });
-        const { rows, wheelVersion } = await week;
+        const { rows, wheelVersion } = week;
         const { hero } = rows.find(row => row.row_id === entry.id);
         renderPaperdoll(gear, hero.cards);
         await renderWheel(wheel, wheelVersion, hero.charted);

@@ -7,6 +7,7 @@ const PROJECT_ID = "c06069c5-7c65-4890-9e21-73686c2bd25b";
 const ENVIRONMENT = "production";
 const AUTHENTICATION = "https://player-auth.services.api.unity.com/v1/authentication";
 const PLAYER_DATA = `https://cloud-save.services.api.unity.com/v1/data/projects/${PROJECT_ID}/players`;
+const GAME_DATA = `https://cloud-save.services.api.unity.com/v1/data/projects/${PROJECT_ID}/custom`;
 const HERO_VIEW = `https://cloud-code.services.api.unity.com/v1/projects/${PROJECT_ID}/modules/HeroView/List`;
 const GOOGLE_PROVIDER = "google.com";
 
@@ -39,7 +40,11 @@ export const Failure = Object.freeze({
     NOT_SET_UP: "notSetUp",
     REFUSED: "refused",
     RAN_OUT: "ranOut",
+    MISSING: "missing",
 });
+
+/** The key under which the arena job writes each results page's item (game repo, arena_keys.WEB_PAGE_KEY). */
+export const RESULTS_PAGE_KEY = "page";
 
 /** The arena's tracks with the key prefix each writes its entries under (game repo, ArenaKeys). */
 export const ARENA_TRACKS = Object.freeze([
@@ -91,9 +96,10 @@ export async function refreshAccess(session, net) {
     return signedIn({ ...session, sessionToken: refreshed.body.sessionToken, accessToken: refreshed.body.idToken });
 }
 
-/** Whether a failed refresh means the kept session is no good any more; no answer or a busy service leaves it be. */
+/** Whether a failed call means the kept session is no good any more; no answer, a busy service or an item not written
+ * yet leaves it be. */
 export function endsTheSession(failure) {
-    return failure !== Failure.UNREACHABLE && failure !== Failure.BUSY;
+    return failure !== Failure.UNREACHABLE && failure !== Failure.BUSY && failure !== Failure.MISSING;
 }
 
 /** The arena names of the player's handed-in heroes, as the game wrote them into his entries; read only. */
@@ -113,6 +119,19 @@ export function arenaNamesIn(items) {
         const named = entry && typeof entry.arena_name === "string" && entry.arena_name.trim().length > 0;
         return named ? [{ arenaName: entry.arena_name.trim(), slot, track: track.label }] : [];
     }));
+}
+
+/**
+ * A results page as the arena job wrote it into Cloud Save's game data: its results, and a week page's week. Unity
+ * hands the item only to a signed-in player; an item the job has not written yet is MISSING.
+ */
+export async function readResultsPage(session, item, net) {
+    const read = await call(net, "GET", `${GAME_DATA}/${encodeURIComponent(item)}/items?keys=${RESULTS_PAGE_KEY}`,
+        { access: session.accessToken });
+    if (!read.ok) return { ok: false, failure: failureOf(read) };
+    const page = (read.body.results ?? []).find(result => result.key === RESULTS_PAGE_KEY)?.value;
+    if (typeof page?.results !== "string") return { ok: false, failure: Failure.MISSING };
+    return { ok: true, page };
 }
 
 /** Reads the signed-in player's projected heroes using the Cloud Code audience. */

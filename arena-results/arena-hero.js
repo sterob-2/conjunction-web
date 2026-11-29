@@ -6,8 +6,7 @@ let week;
 
 async function renderSelectedHero() {
     if (results.hidden) return;
-    const entry = results.querySelector(".entry:target") ??
-        (wide.matches ? results.querySelector(".entry") : null);
+    const entry = linkedEntry() ?? (wide.matches ? results.querySelector(".entry") : null);
     if (!entry || rendered.has(entry)) return;
     rendered.add(entry);
     const gear = entry.querySelector("[data-paperdoll]");
@@ -26,6 +25,13 @@ async function renderSelectedHero() {
         gear.textContent = "Equipment could not be loaded. Reload the page to try again.";
         wheel.textContent = "Skill wheel could not be loaded.";
     }
+}
+
+/** The hero the address names: read from the hash, since a page opened at a hero (the season page's links) may run this
+ * before the browser applies :target. */
+function linkedEntry() {
+    const id = decodeURIComponent(location.hash.slice(1));
+    return id ? results.querySelector(`.entry[id="${CSS.escape(id)}"]`) : null;
 }
 
 const wide = window.matchMedia("(min-width: 1000px)");

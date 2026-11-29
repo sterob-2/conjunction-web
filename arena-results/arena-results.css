@@ -125,7 +125,7 @@ body.arena::before {
 .podium__place--2 { order: 1; }
 .podium__place--3 { order: 3; }
 
-.podium a {
+.podium__plate {
     display: grid;
     justify-items: center;
     min-height: 44px;
@@ -134,7 +134,7 @@ body.arena::before {
     text-decoration: none;
     text-align: center;
 }
-.podium a:hover .podium__name { color: var(--gold); }
+a.podium__plate:hover .podium__name { color: var(--gold); }
 
 .laurel {
     display: grid;
@@ -169,7 +169,7 @@ body.arena::before {
     color: var(--ink);
     text-decoration: none;
 }
-.row:hover .row__name, .row:focus-visible .row__name { color: var(--gold); }
+a.row:hover .row__name, a.row:focus-visible .row__name { color: var(--gold); }
 .row__place {
     position: absolute;
     top: 0;
@@ -239,6 +239,12 @@ body.arena::before {
 .weeks a { display: flex; align-items: center; justify-content: center; min-height: 56px; font-family: var(--serif); font-size: 1.2rem; color: var(--ink); text-decoration: none; }
 .weeks a:hover { color: var(--gold); }
 
+/* -- The season page: the standings and the time boards (TASK-1503) ---------- */
+
+.season-table { max-width: 760px; margin: 1.2rem auto 0; }
+.season-boards__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.6rem; max-width: 760px; margin: 1.2rem auto 0; }
+.season-board h3 { font-size: 1.25rem; color: var(--ink); text-align: center; margin-bottom: 0.9rem; }
+
 /* -- The sign-in in front of the results (assets/js/arena-gate.js) ----------- */
 
 .arena-gate { padding-block: clamp(1.6rem, 4vw, 2.6rem) 0; }
@@ -258,6 +264,7 @@ body.arena::before {
     .table__body { grid-template-columns: minmax(380px, 5fr) minmax(0, 7fr); align-items: start; }
     .heroes:not(:has(article:target)) > article:first-child { display: block; }
     .podium { margin-bottom: 1.6rem; }
+    .season-boards__list { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.4rem; }
 }
 
 @media (min-width: 1300px) {

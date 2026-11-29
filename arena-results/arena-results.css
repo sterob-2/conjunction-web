@@ -198,8 +198,6 @@ a.row:hover .row__name, a.row:focus-visible .row__name { color: var(--gold); }
 .hero__facts { margin: 0; color: var(--ink-mid); }
 .entry > section { padding-block: 0; }
 .entry h4 { font-family: var(--serif); font-size: 1.2rem; color: var(--ink); margin: 1.2rem 0 0.6rem; }
-/* The shared paperdoll's item level badge stays off the arena's heroes; a tap on the item opens its card with the level. */
-.entry .gear__level { display: none; }
 
 .skill-card {
     margin: 0.65rem auto;

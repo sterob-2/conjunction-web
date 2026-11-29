@@ -79,8 +79,12 @@ test("item pictures are local files from the hero catalogue", () => {
     }
 });
 
-test("equipment and chest open the same item card", () => {
-    const markup = node => [node.tag, node.className, node.textContent, node.children.map(markup)];
+const markup = node => [node.tag, node.className, node.textContent, node.children.map(markup)];
+const RING = { name: "<Galeshard>", summary: "Ring · Legendary · Lvl 28", slotIndex: 8,
+    lines: ["Defense Rating: 94"], level: 28, rarity: 5, slot: "Ring" };
+
+/** The paperdoll drawn for the items into a stand-in of the page's DOM: its grid and its item cards. */
+function paperdollOf(items) {
     const previous = globalThis.document;
     globalThis.document = { createElement: tag => ({
         tag, children: [], attributes: {},
@@ -92,28 +96,39 @@ test("equipment and chest open the same item card", () => {
     }) };
     try {
         const equipment = document.createElement("section");
-        const item = { name: "<Galeshard>", summary: "Ring · Legendary · Lvl 28", slotIndex: 8,
-            lines: ["Defense Rating: 94"], level: 28, rarity: 5, slot: "Ring" };
-        renderPaperdoll(equipment, [item]);
-        const [grid, card] = equipment.children;
-        const [rings] = grid.children;
-        const [button, emptyRing] = rings.children;
-        assert.equal(grid.children.length, 9);
-        assert.equal(emptyRing.attributes["aria-label"], "Ring slot empty");
-        assert.equal(card.hidden, true);
-        assert.equal(button.attributes["aria-controls"], card.id);
-        button.click();
-        assert.equal(card.hidden, false);
-        assert.equal(button.attributes["aria-expanded"], "true");
-        const chest = chestItem(item);
-        assert.deepEqual(markup(card), markup(chest.children[0].children[1]));
-        assert.equal(card.children[0].textContent, "<Galeshard>");
-        button.click();
-        assert.equal(card.hidden, true);
+        renderPaperdoll(equipment, items);
+        const [grid, ...cards] = equipment.children;
+        return { grid, cards, chest: chestItem(items[0]) };
     } finally {
         if (previous === undefined) delete globalThis.document;
         else globalThis.document = previous;
     }
+}
+
+test("equipment and chest open the same item card", () => {
+    const { grid, cards: [card], chest } = paperdollOf([RING]);
+    const [rings] = grid.children;
+    const [button, emptyRing] = rings.children;
+    assert.equal(grid.children.length, 9);
+    assert.equal(emptyRing.attributes["aria-label"], "Ring slot empty");
+    assert.equal(card.hidden, true);
+    assert.equal(button.attributes["aria-controls"], card.id);
+    button.click();
+    assert.equal(card.hidden, false);
+    assert.equal(button.attributes["aria-expanded"], "true");
+    assert.deepEqual(markup(card), markup(chest.children[0].children[1]));
+    assert.equal(card.children[0].textContent, "<Galeshard>");
+    button.click();
+    assert.equal(card.hidden, true);
+});
+
+test("the paperdoll shows no item level on the gear, and the item's card still names it", () => {
+    const { grid, cards: [card] } = paperdollOf([RING]);
+    const [rings] = grid.children;
+    const [button] = rings.children;
+    const shown = JSON.stringify(markup(button));
+    assert.doesNotMatch(shown, /gear__level|28/);
+    assert.equal(card.children[1].textContent, "Ring · Legendary · Lvl 28");
 });
 
 test("only the shared module creates item-card markup anywhere on the site", async () => {

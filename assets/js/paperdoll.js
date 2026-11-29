@@ -83,7 +83,6 @@ export function renderPaperdoll(target, equipment) {
             cell.setAttribute("aria-label", `${item.name} · ${item.slot}`);
             cell.setAttribute("aria-controls", card.id);
             cell.setAttribute("aria-expanded", "false");
-            cell.append(element("span", "gear__level", item.level));
             cell.addEventListener("click", () => {
                 const open = card.hidden;
                 closeCard?.();

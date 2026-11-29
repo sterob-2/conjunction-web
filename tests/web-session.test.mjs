@@ -1,26 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-    ARENA_ENTRY_KEYS, Failure, NOT_LINKED, STORAGE_KEY, WEB_AUDIENCES, WEB_SESSION_SECONDS,
-    arenaNamesIn, endsTheSession, forgetSession, keepSession, readArenaNames, refreshAccess, restoreSession,
-    signInWithGoogle,
+    ARENA_ENTRY_KEYS, Failure, NOT_LINKED, RESULTS_PAGE_KEY, STORAGE_KEY, WEB_AUDIENCES, WEB_SESSION_SECONDS,
+    arenaNamesIn, endsTheSession, forgetSession, keepSession, readArenaNames, readResultsPage, refreshAccess,
+    restoreSession, signInWithGoogle,
 } from "../assets/js/web-session.js";
+import { memoryStorage, unityAt } from "./unity-fake.mjs";
 
 const NOW = Date.UTC(2026, 10, 24, 9, 0, 0);
 const A_WEEK = WEB_SESSION_SECONDS * 1000;
-
-/** Unity as the page meets it: each call is answered by the first route whose method and path match. */
-function unity(routes, now = NOW) {
-    const calls = [];
-    const fetch = async (url, init) => {
-        calls.push({ url, method: init.method, headers: init.headers, body: init.body && JSON.parse(init.body) });
-        const route = routes.find(r => r.method === init.method && url.includes(r.path));
-        if (!route) throw new Error(`no route for ${init.method} ${url}`);
-        if (route.unreached) throw new TypeError("Failed to fetch");
-        return new Response(JSON.stringify(route.answer ?? {}), { status: route.status ?? 200 });
-    };
-    return { net: { fetch, now: () => now }, calls };
-}
+const unity = routes => unityAt(routes, NOW);
 
 const SIGNED_IN_WITH_GOOGLE = {
     method: "POST", path: "/external-token/google.com",
@@ -30,16 +19,6 @@ const CHILD_SESSION = {
     method: "POST", path: "/session-token",
     answer: { userId: "player-1", idToken: "web-access", sessionToken: "web-session", expiresIn: 3599 },
 };
-
-function memoryStorage(seed = {}) {
-    const items = new Map(Object.entries(seed));
-    return {
-        getItem: key => items.has(key) ? items.get(key) : null,
-        setItem: (key, value) => items.set(key, String(value)),
-        removeItem: key => items.delete(key),
-        items,
-    };
-}
 
 function entry(slot, arenaName) {
     return { week: "2026-W47", entry_id: `e${slot}`, slot, arena_name: arenaName, internal_build: false, snapshot: {} };
@@ -143,6 +122,7 @@ test("only a failed refresh that reached Unity ends the kept session", () => {
     assert.equal(endsTheSession(Failure.RAN_OUT), true);
     assert.equal(endsTheSession(Failure.REFUSED), true);
     assert.equal(endsTheSession(Failure.NOT_SET_UP), true);
+    assert.equal(endsTheSession(Failure.MISSING), false);
 });
 
 test("a session Unity says ran out is told as ran out", async () => {
@@ -224,4 +204,27 @@ test("forgetSession, the sign-out, leaves no session in the tab", () => {
     forgetSession(storage);
     assert.equal(storage.getItem(STORAGE_KEY), null);
     assert.equal(restoreSession(storage, NOW), undefined);
+});
+
+const SIGNED_IN = { playerId: "player-1", sessionToken: "web-session", endsAt: NOW + A_WEEK, accessToken: "web-access" };
+const WEEK_ITEM = "arena-web-closed-60210-2026-W46";
+
+test("readResultsPage reads the page's game data item with the website's access", async () => {
+    const page = { results: "<p>Week 46</p>", week: { rows: [] } };
+    const { net, calls } = unity([{ method: "GET", path: `/custom/${WEEK_ITEM}/items`,
+        answer: { results: [{ key: RESULTS_PAGE_KEY, value: page }] } }]);
+    assert.deepEqual(await readResultsPage(SIGNED_IN, WEEK_ITEM, net), { ok: true, page });
+    assert.equal(calls[0].headers.Authorization, "Bearer web-access");
+    assert.match(calls[0].url, /\/v1\/data\/projects\/[^/]+\/custom\/arena-web-closed-60210-2026-W46\/items\?keys=page$/);
+});
+
+test("readResultsPage tells an item the job has not written as missing", async () => {
+    const { net } = unity([{ method: "GET", path: "/custom/", answer: { results: [] } }]);
+    assert.deepEqual(await readResultsPage(SIGNED_IN, WEEK_ITEM, net), { ok: false, failure: Failure.MISSING });
+});
+
+test("readResultsPage tells an access Unity refuses as refused", async () => {
+    const { net } = unity([{ method: "GET", path: "/custom/", status: 401,
+        answer: { status: 401, title: "Unauthorized", detail: "invalid token" } }]);
+    assert.deepEqual(await readResultsPage(SIGNED_IN, WEEK_ITEM, net), { ok: false, failure: Failure.REFUSED });
 });

@@ -239,7 +239,7 @@ a.row:hover .row__name, a.row:focus-visible .row__name { color: var(--gold); }
 .weeks a { display: flex; align-items: center; justify-content: center; min-height: 56px; font-family: var(--serif); font-size: 1.2rem; color: var(--ink); text-decoration: none; }
 .weeks a:hover { color: var(--gold); }
 
-/* -- The season page: the standings and the time boards (TASK-1503) ---------- */
+/* -- The season page: the standings and the fastest clears, one act below the other on every screen (TASK-1503, TASK-1826) */
 
 .season-table { max-width: 760px; margin: 1.2rem auto 0; }
 .season-boards__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.6rem; max-width: 760px; margin: 1.2rem auto 0; }
@@ -264,7 +264,6 @@ a.row:hover .row__name, a.row:focus-visible .row__name { color: var(--gold); }
     .table__body { grid-template-columns: minmax(380px, 5fr) minmax(0, 7fr); align-items: start; }
     .heroes:not(:has(article:target)) > article:first-child { display: block; }
     .podium { margin-bottom: 1.6rem; }
-    .season-boards__list { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.4rem; }
 }
 
 @media (min-width: 1300px) {

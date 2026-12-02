@@ -1,6 +1,7 @@
 {
   "version": "0.6.3",
-  "versionCode": 60311,
+  "versionCode": 60312,
+  "picturesOf": 60311,
   "shots": [
     {
       "file": "store-01-world-map.webp",

@@ -1,15 +1,16 @@
-// The browser's parts the sign-in pages hand to web-session.js: the network with the clock, and the tab's storage.
+// The browser's parts the sign-in pages hand to web-session.js: the network with the clock, and the device's storage.
 
 export const browserNet = Object.freeze({ fetch: (url, init) => window.fetch(url, init), now: () => Date.now() });
 
-/** The tab's session storage; where the browser blocks it, the page's memory, so signing in still works until reload. */
-export function openTabStorage() {
+/** The browser's local storage, which every tab and visit of this device and browser shares; where the browser blocks
+ * it, the page's memory, so signing in still works until reload. */
+export function openDeviceStorage() {
     try {
-        const tab = window.sessionStorage;
-        tab.getItem("");
-        return tab;
+        const device = window.localStorage;
+        device.getItem("");
+        return device;
     } catch (blocked) {
-        console.warn("This browser blocks the session storage; the website session lives in the page only:", blocked);
+        console.warn("This browser blocks the local storage; the website session lives in the page only:", blocked);
         const items = new Map();
         return {
             getItem: key => items.get(key) ?? null,

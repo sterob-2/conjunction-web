@@ -19,7 +19,7 @@
     <a class="backlink" href="/">&larr; Conjunction</a>
 
     <h1>Privacy Policy</h1>
-    <p class="stamp">Version 1.25 &middot; Last updated 1 December 2026</p>
+    <p class="stamp">Version 1.26 &middot; Last updated 4 December 2026</p>
 
     <div class="prose">
 
@@ -45,7 +45,7 @@
         advertising and no tracking across other apps. A <a href="#feedback">feedback report</a>
         reaches us only when you send it yourself. On this website you can
         <a href="#website-sign-in">sign in</a> with the Google account you linked in the game to see your
-        arena names and the arena results; the website keeps that session only in your browser tab, for seven days at most.</p>
+        arena names and the arena results; the website keeps that session in your browser for 30 days at most, so you do not have to sign in on every visit; Sign out ends it at once.</p>
 
         <h2>Who is responsible</h2>
 
@@ -505,15 +505,17 @@
         <p>The page swaps that sign-in at once for a narrower website session and drops the first one. The
         website session is accepted only by Cloud Save and Cloud Code, the services that hold your saved
         data; it cannot link or unlink a sign-in, change the account or delete it, and Unity no longer
-        accepts it seven days after you signed in. The page keeps it, with your Player ID, only in your
-        browser&rsquo;s session storage for this tab (a tab the browser restores or duplicates keeps a copy).
-        Sign out deletes it from the tab, and so does closing the tab for good. Unity offers no way to end
-        such a session early, so it stays valid there until its seven days are over, while nothing on the
-        page holds it any more. The pages use the session only to read your arena entries and the arena results in Cloud
+        accepts it 30 days after you signed in. The page keeps it, with your Player ID and the day it ends, in
+        your browser&rsquo;s local storage on this device, so that a visit within those 30 days finds you signed in
+        without a new sign-in; it is never kept longer, and a visit does not extend it. Sign out deletes it
+        from the browser at once, and so does clearing the site&rsquo;s data in your browser; the page then asks
+        you to sign in again. Unity offers no way to end such a session early, so it stays valid there until its
+        30 days are over, while nothing on the page holds it any more. The page keeps no Google token, only the
+        website session. The pages use the session only to read your arena entries and the arena results in Cloud
         Save; they write nothing, and set no cookie of their own.</p>
 
         <p>Legal basis: the sign-in you ask for by tapping Sign in with Google and choosing your Google
-        account, Art. 6(1)(b) GDPR; keeping the website session in your browser, and Google&rsquo;s
+        account, Art. 6(1)(b) GDPR; keeping the website session in your browser for 30 days, and Google&rsquo;s
         <code>g_state</code> cookie, which is stored only after that tap, are strictly necessary for it
         (&sect; 25(2) no. 2 TDDDG).</p>
 
@@ -570,6 +572,11 @@
         write to the contact address above, and we will delete what we hold.</p>
 
         <h2 id="changes">Changes to this policy</h2>
+
+        <p>Version 1.26 changes how long the website remembers your sign-in: the website session is now kept in your
+        browser&rsquo;s local storage for 30 days at most instead of in the browser tab for seven days, so you stay
+        signed in on this device and browser; Sign out ends it at once. See
+        <a href="#website-sign-in">signing in on this website</a>.</p>
 
         <p>Version 1.25 says what deleting a hero or your account does to the arena results: a deleted hero
         leaves future arena weeks but stays in past results, places and records, and deleting your account

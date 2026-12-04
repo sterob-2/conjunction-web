@@ -19,7 +19,7 @@ assets/js/sign-in-page.js   the sign-in page's buttons and lines
 assets/js/arena-gate.js     fills an arena results page for a website session, else shows its sign-in panel
 assets/js/arena-access.js   reads a results page's Cloud Save item with the website session, without the DOM
 assets/js/arena-return.js   the way from a results page to the sign-in and back
-assets/js/browser.js        the browser's network, clock and tab storage for the two pages
+assets/js/browser.js        the browser's network, clock and device storage for the two pages
 assets/img/           web-sized art, produced by the script below
 assets/img/shots/     the screenshots of the latest Closed build, written by the game repo
 assets/img/items/     the item pictures of the arena results, written by the game repo's tools/arena/export_item_icons.py
@@ -34,8 +34,9 @@ tools/prepare_images.py
 `sign-in.html` loads Google's sign-in only after the player taps its own Sign in with Google (Google's script keeps a
 `g_state` cookie on the site, named in the privacy policy), sends Google's ID token to Unity Authentication with
 `signInOnly`, so a Google account the game never linked makes no player, and swaps the first session at once for a
-child session that only Cloud Save and Cloud Code accept and that ends seven days after the sign-in. The child is
-kept in `sessionStorage`; Sign out drops it (Unity has no call that ends a session early). What Unity accepts from this origin was measured on 2026-11-24 (the game repo's
+child session that only Cloud Save and Cloud Code accept and that ends 30 days after the sign-in (TASK-1949). The child is
+kept in `localStorage`, so a visit within the 30 days on the same device and browser is signed in; Sign out drops it
+(Unity has no call that ends a session early), and a session older than 30 days is dropped at the next visit. What Unity accepts from this origin was measured on 2026-11-24 (the game repo's
 `docs/evidence/task-1506/`). Two settings outside this repo carry it: the Google web client in `web-session.js`
 lists `https://conjunctiongame.com` among its authorised JavaScript origins, and Unity's Google provider names the
 same client.

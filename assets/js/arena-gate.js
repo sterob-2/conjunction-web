@@ -1,9 +1,9 @@
 // An arena results page ships with only its heading and the sign-in panel; this fills its results area from the Cloud
-// Save item the area names, read with the website session this tab keeps (arena-access.js), and otherwise keeps the
+// Save item the area names, read with the website session this browser keeps (arena-access.js), and otherwise keeps the
 // panel, whose button leads to the sign-in and back.
 import { openResults } from "./arena-access.js";
 import { signInHrefFor } from "./arena-return.js";
-import { browserNet, openTabStorage } from "./browser.js";
+import { browserNet, openDeviceStorage } from "./browser.js";
 
 const page = {
     results: document.getElementById("arena-results"),
@@ -13,7 +13,7 @@ const page = {
 };
 
 page.signIn.href = signInHrefFor(location.pathname + location.hash);
-openResults(openTabStorage(), browserNet, page.results.dataset.results).then(show).catch(unexpected => {
+openResults(openDeviceStorage(), browserNet, page.results.dataset.results).then(show).catch(unexpected => {
     console.error("The arena results could not be opened:", unexpected);
     showGate("The results could not be opened. Reload the page to try again.");
 });

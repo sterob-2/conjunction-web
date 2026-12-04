@@ -1,6 +1,6 @@
 // The website's sign-in to a player's cloud account: Google's ID token signs in to the account linked to that Google
 // account in the game and never makes a new one, and the first session is swapped at once for a child session that
-// only Cloud Save and Cloud Code accept and that ends after days. Measured from this origin on 2026-11-24 (game repo,
+// only Cloud Save and Cloud Code accept and that ends after 30 days. Measured from this origin on 2026-11-24 (game repo,
 // docs/evidence/task-1506/). No DOM in here: the page passes in the network, the clock and the storage.
 
 const PROJECT_ID = "c06069c5-7c65-4890-9e21-73686c2bd25b";
@@ -28,8 +28,11 @@ export const GOOGLE_CLIENT_ID = "707037398277-vifo4ajj9oh0qauop6gkiko7nao0uv00.a
 /** The only services the website's session reaches; Unity refuses it everywhere else, account changes included. */
 export const WEB_AUDIENCES = Object.freeze(["cloud-save", "cloud-code"]);
 
-/** A website session lasts a week, the arena's rhythm, and is never refreshed beyond it. */
-export const WEB_SESSION_SECONDS = 7 * 24 * 60 * 60;
+/** How long a sign-in is remembered on a device and browser, counted from the sign-in and never extended by a visit. */
+export const WEB_SESSION_DAYS = 30;
+
+/** The lifetime asked of Unity for the website's session, and the end the page keeps beside it. */
+export const WEB_SESSION_SECONDS = WEB_SESSION_DAYS * 24 * 60 * 60;
 
 export const STORAGE_KEY = "conjunction.webSession";
 
@@ -145,13 +148,13 @@ export async function readHeroViews(session, net) {
     return { ok: true, view };
 }
 
-/** Keeps the session in the tab's storage without its access token, which every page load asks for anew. */
+/** Keeps the session in the device's storage without its access token, which every page load asks for anew. */
 export function keepSession(storage, session) {
     const { playerId, sessionToken, endsAt } = session;
     storage.setItem(STORAGE_KEY, JSON.stringify({ playerId, sessionToken, endsAt }));
 }
 
-/** The session kept in this tab, or none: one that ended or that this page never wrote is dropped. */
+/** The session kept on this device and browser, or none: one that ended or that this page never wrote is dropped. */
 export function restoreSession(storage, now) {
     const kept = readKept(storage);
     if (kept && !hasEnded(kept, now)) return kept;

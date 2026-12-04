@@ -8,7 +8,8 @@ import {
 import { memoryStorage, unityAt } from "./unity-fake.mjs";
 
 const NOW = Date.UTC(2026, 10, 24, 9, 0, 0);
-const A_WEEK = WEB_SESSION_SECONDS * 1000;
+const A_DAY = 24 * 60 * 60 * 1000;
+const THIRTY_DAYS = 30 * A_DAY;
 const unity = routes => unityAt(routes, NOW);
 
 const SIGNED_IN_WITH_GOOGLE = {
@@ -30,17 +31,17 @@ test("signInWithGoogle asks Unity to sign in only, so an unlinked Google account
     assert.deepEqual(calls[0].body, { idProvider: "google.com", token: "google-id-token", signInOnly: true });
 });
 
-test("signInWithGoogle swaps the first session for a child scoped to Cloud Save and Cloud Code for a week", async () => {
+test("signInWithGoogle swaps the first session for a child scoped to Cloud Save and Cloud Code for 30 days", async () => {
     const { net, calls } = unity([SIGNED_IN_WITH_GOOGLE, CHILD_SESSION]);
     const outcome = await signInWithGoogle("google-id-token", net);
-    assert.deepEqual(calls[1].body, { sessionToken: "full-session", audiences: ["cloud-save", "cloud-code"], ttlSeconds: 604800 });
+    assert.deepEqual(calls[1].body, { sessionToken: "full-session", audiences: ["cloud-save", "cloud-code"], ttlSeconds: 2592000 });
     assert.equal(outcome.status, "signedIn");
     assert.deepEqual(outcome.session,
-        { playerId: "player-1", sessionToken: "web-session", endsAt: NOW + A_WEEK, accessToken: "web-access" });
+        { playerId: "player-1", sessionToken: "web-session", endsAt: NOW + THIRTY_DAYS, accessToken: "web-access" });
 });
 
-test("the website session lives days, not a year", () => {
-    assert.equal(WEB_SESSION_SECONDS, 7 * 24 * 3600);
+test("the website session lives 30 days, not a year", () => {
+    assert.equal(WEB_SESSION_SECONDS, 30 * 24 * 3600);
     assert.ok(WEB_SESSION_SECONDS < 365 * 24 * 3600);
     assert.deepEqual([...WEB_AUDIENCES], ["cloud-save", "cloud-code"]);
 });
@@ -140,7 +141,7 @@ test("a session past its end date is not presented to Unity at all", async () =>
 });
 
 test("readArenaNames reads the player's arena entries with the website's access", async () => {
-    const session = { playerId: "player-1", sessionToken: "web-session", endsAt: NOW + A_WEEK, accessToken: "web-access" };
+    const session = { playerId: "player-1", sessionToken: "web-session", endsAt: NOW + THIRTY_DAYS, accessToken: "web-access" };
     const { net, calls } = unity([{ method: "GET", path: "/players/player-1/items",
         answer: { results: [{ key: "arenaEntry2", value: entry(2, "Grimwald") }] } }]);
     const read = await readArenaNames(session, net);
@@ -166,15 +167,31 @@ test("arenaNamesIn lists each track's entries in slot order and skips values the
 
 test("keepSession stores the child session and its end, never an access token", () => {
     const storage = memoryStorage();
-    keepSession(storage, { playerId: "player-1", sessionToken: "web-session", endsAt: NOW + A_WEEK, accessToken: "web-access" });
+    keepSession(storage, { playerId: "player-1", sessionToken: "web-session", endsAt: NOW + THIRTY_DAYS, accessToken: "web-access" });
     assert.deepEqual(JSON.parse(storage.getItem(STORAGE_KEY)),
-        { playerId: "player-1", sessionToken: "web-session", endsAt: NOW + A_WEEK });
+        { playerId: "player-1", sessionToken: "web-session", endsAt: NOW + THIRTY_DAYS });
 });
 
 test("restoreSession hands back a kept session before its end", () => {
     const kept = { playerId: "player-1", sessionToken: "web-session", endsAt: NOW + 1 };
     const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify(kept) });
     assert.deepEqual(restoreSession(storage, NOW), kept);
+});
+
+test("a signed-in session is restored on day 29 of a later visit and refused on day 31, kept on the device", async () => {
+    const { net } = unity([SIGNED_IN_WITH_GOOGLE, CHILD_SESSION]);
+    const storage = memoryStorage();
+    keepSession(storage, (await signInWithGoogle("google-id-token", net)).session);
+    assert.equal(restoreSession(storage, NOW + 29 * A_DAY)?.playerId, "player-1");
+    assert.equal(restoreSession(storage, NOW + 31 * A_DAY), undefined);
+    assert.equal(storage.getItem(STORAGE_KEY), null);
+});
+
+test("a refresh on day 29 does not extend the session beyond its 30 days", async () => {
+    const { net } = unityAt([{ method: "POST", path: "/session-token", answer: { sessionToken: "web-session", idToken: "web-access-2" } }],
+        NOW + 29 * A_DAY);
+    const refreshed = await refreshAccess({ playerId: "player-1", sessionToken: "web-session", endsAt: NOW + THIRTY_DAYS }, net);
+    assert.equal(refreshed.session.endsAt, NOW + THIRTY_DAYS);
 });
 
 test("restoreSession drops a session at its end", () => {
@@ -199,14 +216,14 @@ test("restoreSession says so when it drops a session it cannot read", t => {
     assert.equal(warn.mock.callCount(), 1);
 });
 
-test("forgetSession, the sign-out, leaves no session in the tab", () => {
+test("forgetSession, the sign-out, leaves no session on the device", () => {
     const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify({ playerId: "p", sessionToken: "s", endsAt: NOW + 1 }) });
     forgetSession(storage);
     assert.equal(storage.getItem(STORAGE_KEY), null);
     assert.equal(restoreSession(storage, NOW), undefined);
 });
 
-const SIGNED_IN = { playerId: "player-1", sessionToken: "web-session", endsAt: NOW + A_WEEK, accessToken: "web-access" };
+const SIGNED_IN = { playerId: "player-1", sessionToken: "web-session", endsAt: NOW + THIRTY_DAYS, accessToken: "web-access" };
 const WEEK_ITEM = "arena-web-closed-60210-2026-W46";
 
 test("readResultsPage reads the page's game data item with the website's access", async () => {

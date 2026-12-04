@@ -2,7 +2,7 @@
 // sign-in.html; this only shows and hides its parts and fills the list. Google's script is fetched only after the
 // player taps the page's own Sign in with Google, because it contacts Google and keeps a cookie of its own here.
 import { ARENA_RESULTS_PATH, arenaReturnFrom } from "./arena-return.js";
-import { browserNet as net, openTabStorage } from "./browser.js";
+import { browserNet as net, openDeviceStorage } from "./browser.js";
 import {
     Failure, GOOGLE_CLIENT_ID, endsTheSession, forgetSession, keepSession, readArenaNames, refreshAccess,
     restoreSession, signInWithGoogle,
@@ -29,7 +29,7 @@ const LINES = Object.freeze({
     backToResults: "Back to the arena results",
 });
 
-const storage = openTabStorage();
+const storage = openDeviceStorage();
 // The arena results page that sent the player here, to go back to once he is signed in.
 const resultsPage = arenaReturnFrom(location.search, location.origin);
 const page = {

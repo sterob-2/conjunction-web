@@ -1,4 +1,4 @@
-import { browserNet, openTabStorage } from "./browser.js";
+import { browserNet, openDeviceStorage } from "./browser.js";
 import { chestItem, renderPaperdoll, renderWheel, UPDATE } from "./paperdoll.js";
 import { endsTheSession, forgetSession, keepSession, readHeroViews, refreshAccess, restoreSession } from "./web-session.js";
 
@@ -153,5 +153,5 @@ if (typeof document !== "undefined") {
     })) {
         page[property] = document.getElementById(`hero-${id}`);
     }
-    start(page, openTabStorage());
+    start(page, openDeviceStorage());
 }

@@ -2,7 +2,7 @@
 // tools/arena/arena_web_site.py) and Unity hands them only to a signed-in player, so a page opens only for the website
 // session this browser keeps (sign-in.html, TASK-1506). No DOM in here: the page passes in the storage and the network.
 import {
-    Failure, endsTheSession, forgetSession, keepSession, readResultsPage, refreshAccess, restoreSession,
+    Failure, endsTheSession, forgetSession, readResultsPage, refreshAccess, renewSession, restoreSession,
 } from "./web-session.js";
 
 const LINES = Object.freeze({
@@ -26,7 +26,7 @@ export async function openResults(storage, net, item) {
     if (!kept) return closed("");
     const refreshed = await refreshAccess(kept, net);
     if (refreshed.status !== "signedIn") return closedFor(refreshed.failure, storage);
-    keepSession(storage, refreshed.session);
+    if (!renewSession(storage, refreshed.session)) return closed("");
     const read = await readResultsPage(refreshed.session, item, net);
     return read.ok ? shown(read.page) : closedFor(read.failure, storage);
 }

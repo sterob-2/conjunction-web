@@ -55,6 +55,19 @@ test("a valid session reads the page's item with the refreshed access and shows 
     assert.equal(JSON.parse(storage.getItem(STORAGE_KEY)).sessionToken, "web-session-2");
 });
 
+test("a Sign out in another tab while the refresh is on its way stays signed out", async () => {
+    const storage = keeping(KEPT);
+    const { net, calls } = unityAt([REFRESHED, RESULTS], NOW);
+    const answering = net.fetch;
+    net.fetch = async (url, init) => {
+        storage.removeItem(STORAGE_KEY);
+        return answering(url, init);
+    };
+    assert.deepEqual(await openResults(storage, net, ITEM), closed(""));
+    assert.equal(storage.getItem(STORAGE_KEY), null);
+    assert.deepEqual(calls.map(call => call.method), ["POST"]);
+});
+
 test("an access Unity refuses at the item closes the page and forgets the session", async () => {
     const storage = keeping(KEPT);
     const refused = { method: "GET", path: "/custom/", status: 401, answer: { status: 401, title: "Unauthorized" } };

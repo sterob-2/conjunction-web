@@ -154,6 +154,17 @@ export function keepSession(storage, session) {
     storage.setItem(STORAGE_KEY, JSON.stringify({ playerId, sessionToken, endsAt }));
 }
 
+/**
+ * Keeps a refreshed session in place of the kept one, and only while this device still holds that sign-in: a Sign out in
+ * another tab while the refresh was on its way stays signed out. False when the sign-in is gone.
+ */
+export function renewSession(storage, session) {
+    const kept = readKept(storage);
+    if (kept?.playerId !== session.playerId) return false;
+    keepSession(storage, session);
+    return true;
+}
+
 /** The session kept on this device and browser, or none: one that ended or that this page never wrote is dropped. */
 export function restoreSession(storage, now) {
     const kept = readKept(storage);

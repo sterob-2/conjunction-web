@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
     ARENA_ENTRY_KEYS, Failure, NOT_LINKED, RESULTS_PAGE_KEY, STORAGE_KEY, WEB_AUDIENCES, WEB_SESSION_SECONDS,
     arenaNamesIn, endsTheSession, forgetSession, keepSession, readArenaNames, readResultsPage, refreshAccess,
-    restoreSession, signInWithGoogle,
+    renewSession, restoreSession, signInWithGoogle,
 } from "../assets/js/web-session.js";
 import { memoryStorage, unityAt } from "./unity-fake.mjs";
 
@@ -221,6 +221,23 @@ test("forgetSession, the sign-out, leaves no session on the device", () => {
     forgetSession(storage);
     assert.equal(storage.getItem(STORAGE_KEY), null);
     assert.equal(restoreSession(storage, NOW), undefined);
+});
+
+test("renewSession replaces the kept session, and writes nothing back once the sign-in is gone", () => {
+    const kept = { playerId: "player-1", sessionToken: "web-session", endsAt: NOW + THIRTY_DAYS };
+    const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify(kept) });
+    assert.equal(renewSession(storage, { ...kept, sessionToken: "web-session-2", accessToken: "web-access" }), true);
+    assert.equal(JSON.parse(storage.getItem(STORAGE_KEY)).sessionToken, "web-session-2");
+    forgetSession(storage);
+    assert.equal(renewSession(storage, { ...kept, sessionToken: "web-session-3" }), false);
+    assert.equal(storage.getItem(STORAGE_KEY), null);
+});
+
+test("renewSession does not put another player's session in place of the kept one", () => {
+    const kept = { playerId: "player-1", sessionToken: "web-session", endsAt: NOW + THIRTY_DAYS };
+    const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify(kept) });
+    assert.equal(renewSession(storage, { ...kept, playerId: "player-2", sessionToken: "other" }), false);
+    assert.deepEqual(JSON.parse(storage.getItem(STORAGE_KEY)), kept);
 });
 
 const SIGNED_IN = { playerId: "player-1", sessionToken: "web-session", endsAt: NOW + THIRTY_DAYS, accessToken: "web-access" };

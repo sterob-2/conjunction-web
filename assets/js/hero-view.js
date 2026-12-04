@@ -1,6 +1,6 @@
 import { browserNet, openDeviceStorage } from "./browser.js";
 import { chestItem, renderPaperdoll, renderWheel, UPDATE } from "./paperdoll.js";
-import { endsTheSession, forgetSession, keepSession, readHeroViews, refreshAccess, restoreSession } from "./web-session.js";
+import { endsTheSession, forgetSession, readHeroViews, refreshAccess, renewSession, restoreSession } from "./web-session.js";
 
 const CANNOT_READ = "This hero could not be read from its cloud backup.";
 const TRY_AGAIN = "Your cloud heroes could not be read. Reload the page to try again.";
@@ -62,7 +62,7 @@ function start(page, storage) {
             forgetSession(storage);
             return logIn();
         }
-        keepSession(storage, refreshed.session);
+        if (!renewSession(storage, refreshed.session)) return logIn();
         const result = await readHeroViews(refreshed.session, browserNet);
         if (!result.ok) {
             status.textContent = TRY_AGAIN;

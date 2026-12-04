@@ -5,7 +5,7 @@ import { ARENA_RESULTS_PATH, arenaReturnFrom } from "./arena-return.js";
 import { browserNet as net, openDeviceStorage } from "./browser.js";
 import {
     Failure, GOOGLE_CLIENT_ID, endsTheSession, forgetSession, keepSession, readArenaNames, refreshAccess,
-    restoreSession, signInWithGoogle,
+    renewSession, restoreSession, signInWithGoogle,
 } from "./web-session.js";
 
 const GOOGLE_SCRIPT = "https://accounts.google.com/gsi/client";
@@ -57,7 +57,7 @@ async function start() {
     if (!kept) return offerGoogle();
     const refreshed = await refreshAccess(kept, net);
     if (refreshed.status === "signedIn") {
-        keepSession(storage, refreshed.session);
+        if (!renewSession(storage, refreshed.session)) return offerGoogle();
         return showSignedIn(refreshed.session);
     }
     if (!endsTheSession(refreshed.failure)) {

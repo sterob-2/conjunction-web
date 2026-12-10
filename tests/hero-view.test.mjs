@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
 import { backupLine, chestMessage, heroIndex, heroLinks, heroTitle } from "../assets/js/hero-view.js";
+import { nodeCard, wheelWidth } from "../assets/js/hero-wheel.js";
 import { chartedLabels, chestItem, loadWheel, pictureOf, renderPaperdoll } from "../assets/js/paperdoll.js";
 import { readHeroViews } from "../assets/js/web-session.js";
 
@@ -45,6 +46,29 @@ test("an absent version does not fall back to another wheel", async () => {
     const version = "3".repeat(64);
     await assert.rejects(loadWheel(version, async () => new Response("", { status: 404 })), /Update the website/);
     await assert.rejects(loadWheel("../other", () => assert.fail("invalid version issued a request")), /Update the website/);
+});
+
+test("the node card displays the hero's values and distinguishes ownership from a grant", () => {
+    const node = { type: "ATT_A" };
+    const layout = { cards: { ATT_A: { name: "Stab", description: "Deals damage." } },
+        words: { locked: "Locked", granted: "GRANTED", imbued: "IMBUED", level: "Level {level}" } };
+    const baseline = { ATT_A: { effects: [{ label: "Damage", value: "100%" }], weapons: ["Sword"] } };
+    const adjusted = { ATT_A: { level: 3, effects: [{ label: "Damage", value: "110%" }] } };
+    assert.deepEqual(nodeCard(node, layout, baseline, adjusted, { learned: true }), {
+        name: "Stab", description: "Deals damage.", weapons: ["Sword"],
+        effects: adjusted.ATT_A.effects, level: "Level 3", status: "UNLOCKED",
+    });
+    assert.equal(nodeCard(node, layout, baseline, {}, undefined).status, "LOCKED");
+    assert.equal(nodeCard(node, layout, baseline, {}, { granted: true }).status, "GRANTED · LOCKED");
+    assert.equal(nodeCard(node, layout, baseline, adjusted, { granted: true, learned: true }).status, "IMBUED · UNLOCKED");
+    assert.deepEqual(nodeCard(node, layout, baseline, {}, undefined).effects, baseline.ATT_A.effects);
+});
+
+test("the wheel close-up leaves 48 CSS pixels between square targets", () => {
+    const layout = { size: 768, cardSpacing: 7.582 };
+    const width = wheelWidth(layout);
+    assert.ok(width * layout.cardSpacing / layout.size >= 48);
+    assert.ok((width - 1) * layout.cardSpacing / layout.size < 48);
 });
 
 test("only a listed hero can open, and All heroes goes back to the list", () => {

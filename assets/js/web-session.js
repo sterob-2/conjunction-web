@@ -9,6 +9,7 @@ const AUTHENTICATION = "https://player-auth.services.api.unity.com/v1/authentica
 const PLAYER_DATA = `https://cloud-save.services.api.unity.com/v1/data/projects/${PROJECT_ID}/players`;
 const GAME_DATA = `https://cloud-save.services.api.unity.com/v1/data/projects/${PROJECT_ID}/custom`;
 const HERO_VIEW = `https://cloud-code.services.api.unity.com/v1/projects/${PROJECT_ID}/modules/HeroView/List`;
+const MONSTER_DIARY = `https://cloud-code.services.api.unity.com/v1/projects/${PROJECT_ID}/modules/HeroView/Monsters`;
 const GOOGLE_PROVIDER = "google.com";
 
 // Unity's answer when the project has no Google provider; every other "not found" of a sign-in-only call is the
@@ -139,12 +140,20 @@ export async function readResultsPage(session, item, net) {
 
 /** Reads the signed-in player's projected heroes using the Cloud Code audience. */
 export async function readHeroViews(session, net) {
-    const read = await call(net, "POST", HERO_VIEW, { access: session.accessToken, body: { params: {} } });
+    return readProjection(session, net, HERO_VIEW, view => Array.isArray(view?.heroes)
+        && typeof view.wheelVersion === "string" && /^[a-f0-9]{64}$/.test(view.wheelVersion));
+}
+
+/** Reads the monsters any of the signed-in player's heroes met, each as far as a hero unlocked it. */
+export async function readMonsterDiary(session, net) {
+    return readProjection(session, net, MONSTER_DIARY, view => Array.isArray(view?.monsters) && typeof view.frame === "string");
+}
+
+async function readProjection(session, net, url, isProjection) {
+    const read = await call(net, "POST", url, { access: session.accessToken, body: { params: {} } });
     if (!read.ok) return { ok: false, failure: failureOf(read) };
     const view = typeof read.body.output === "string" ? bodyOf(read.body.output) : read.body.output;
-    if (!Array.isArray(view?.heroes) || typeof view.wheelVersion !== "string" || !/^[a-f0-9]{64}$/.test(view.wheelVersion)) {
-        return { ok: false, failure: Failure.REFUSED };
-    }
+    if (!isProjection(view)) return { ok: false, failure: Failure.REFUSED };
     return { ok: true, view };
 }
 

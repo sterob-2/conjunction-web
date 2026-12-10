@@ -1,4 +1,5 @@
 import { browserNet, openDeviceStorage } from "./browser.js";
+import { inspectWheel } from "./hero-wheel.js";
 import { chestItem, renderPaperdoll, renderWheel, UPDATE } from "./paperdoll.js";
 import { endsTheSession, forgetSession, readHeroViews, refreshAccess, renewSession, restoreSession } from "./web-session.js";
 
@@ -68,7 +69,7 @@ function start(page, storage) {
             status.textContent = TRY_AGAIN;
             return;
         }
-        const { heroes, wheelVersion } = result.view;
+        const { heroes, wheelVersion, wheelCards } = result.view;
         if (heroes.length === 0) {
             status.textContent = "No cloud backups yet. On your phone, turn on cloud backup in Settings.";
             return;
@@ -85,7 +86,7 @@ function start(page, storage) {
             overview.hidden = index >= 0;
             details.hidden = index < 0;
             const chest = index >= 0 && location.hash === heroLinks(index).chest && heroes[index].status === "ready";
-            if (index >= 0) showHero(page, heroes[index], index, wheelVersion, chest);
+            if (index >= 0) showHero(page, heroes[index], index, { version: wheelVersion, cards: wheelCards }, chest);
             if (focus) (index < 0 ? overview.querySelector("h2") : chest ? page.chestTitle : page.name).focus();
         };
         status.hidden = true;
@@ -105,7 +106,7 @@ function start(page, storage) {
     });
 }
 
-function showHero(page, card, index, wheelVersion, chest) {
+function showHero(page, card, index, wheel, chest) {
     page.name.textContent = heroTitle(card, index);
     page.backup.textContent = backupLine(card.backedUpUtc);
     page.message.hidden = card.status === "ready";
@@ -127,15 +128,16 @@ function showHero(page, card, index, wheelVersion, chest) {
     definitionList(page.attributes, hero.attributes.rows.map(({ name, value }) => [name, value]));
     renderPaperdoll(page.equipment, hero.equipment);
     performance.mark("hero-paperdoll");
-    showWheel(page, wheelVersion, hero.charted);
+    showWheel(page, wheel, hero);
 }
 
-async function showWheel(page, version, charted) {
+async function showWheel(page, wheel, hero) {
     const placeholder = element("div", "Loading skill wheel…");
     placeholder.setAttribute("role", "status");
     page.wheel.replaceChildren(placeholder);
     page.charted.replaceChildren();
-    const labels = await renderWheel(placeholder, version, charted);
+    const labels = await renderWheel(placeholder, wheel.version, hero.charted,
+        (canvas, layout) => wheel.cards ? inspectWheel(canvas, layout, wheel.cards, hero) : canvas);
     if (labels && page.wheel.contains(placeholder)) {
         page.charted.replaceChildren(...(labels.length ? labels : ["No nodes or skills learned yet"]).map(label => element("li", label)));
     }

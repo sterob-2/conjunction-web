@@ -137,7 +137,7 @@ export function chartedLabels(wheel, charted) {
     return Array.from(labels, ([label, count]) => count > 1 ? `${label} ×${count}` : label);
 }
 
-export async function renderWheel(target, version, charted) {
+export async function renderWheel(target, version, charted, explore = canvas => canvas) {
     try {
         const wheel = await loadWheel(version);
         const placements = new Map(wheel.nodes.map(node => [node.id, node]));
@@ -152,7 +152,7 @@ export async function renderWheel(target, version, charted) {
         paint.drawImage(backdrop, 0, 0);
         paintChart(paint, wheel.edges, placements, charted);
         target.removeAttribute("role");
-        target.replaceChildren(canvas);
+        target.replaceChildren(explore(canvas, wheel));
         return chartedLabels(wheel, charted);
     } catch (error) {
         console.warn("The website could not show the skill wheel:", error);

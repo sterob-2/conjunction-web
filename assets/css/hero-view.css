@@ -16,3 +16,37 @@
 .hero-items summary small { display: block; color: var(--ink-mid); }
 .hero-items .item { margin: 0; }
 #hero-chest-back { display: inline-flex; align-items: center; min-height: 48px; }
+.wheel-inspector { display: grid; gap: .75rem; min-width: 0; }
+.wheel-guide { display: flex; align-items: center; gap: .85rem; }
+.wheel-guide p, .wheel-card p, .wheel-card h4 { margin: 0; }
+.wheel-overview { flex: 0 0 7rem; border: 0; padding: 0; background: none; cursor: crosshair; }
+.wheel-viewport {
+    height: clamp(16rem, 55vw, 24rem);
+    overflow: auto;
+    overscroll-behavior-inline: contain;
+    overflow-anchor: none;
+    border: 1px solid var(--border-mid);
+}
+.wheel-surface { position: relative; }
+.wheel-surface .wheel-picture { width: 100%; max-width: none; border: 0; }
+.wheel-node {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: var(--wheel-target-size);
+    height: var(--wheel-target-size);
+    background: transparent;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+}
+.wheel-node[aria-pressed="true"], .wheel-node:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: -2px;
+    border-radius: 50%;
+}
+.wheel-card { display: grid; gap: .45rem; border: 1px solid var(--border-mid); padding: .8rem 1rem; }
+.wheel-card-status { color: var(--gold); font-size: .85rem; }
+.legal .wheel-effects { list-style: none; margin: 0; padding: 0; }
+.wheel-effects li { display: flex; justify-content: space-between; gap: .6rem; }
+.wheel-effects strong { color: var(--ink); text-align: right; }
+.wheel-weapons { color: var(--ink-mid); font-size: .85rem; }

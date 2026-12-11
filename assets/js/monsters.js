@@ -80,10 +80,9 @@ function sheet(card, category) {
     return withChildren(element("div", "mcard__sheet"), ...parts);
 }
 
-/** The game's Chronicle card at the tier the heroes reached: picture and name, and at Researched its stat sheet. */
+/** The game's Chronicle card at the tier the heroes reached: name, and at Researched its stat sheet; the picture stands beside it. */
 export function chronicleCard(monster, frame) {
-    const card = withChildren(element("div", "mcard"), picture(monster.picture, "mcard__picture", ""),
-        element("p", "mcard__title", monster.card?.title ?? monster.name));
+    const card = withChildren(element("div", "mcard"), element("p", "mcard__title", monster.card?.title ?? monster.name));
     card.style.setProperty("--monster-frame", `url("${pictureUrl(frame)}")`);
     if (monster.card) card.append(sheet(monster.card, monster.category));
     else card.append(element("p", "mcard__category", monster.category));
@@ -104,12 +103,14 @@ export function renderEntry(entry, monster, frame) {
     tier.tabIndex = -1;
     const pictureTitle = monster.card || monster.tier === "defeated" ? "Portrait" : "Silhouette";
     entry.replaceChildren(tier, withChildren(element("div", "diary__columns"),
-        withChildren(element("section", ""), element("h3", "", "Chronicle card"), chronicleCard(monster, frame)),
         withChildren(element("section", ""), element("h3", "", pictureTitle),
             picture(monster.picture, "diary__picture", `${monster.name} ${pictureTitle.toLowerCase()}`)),
-        withChildren(element("section", ""), element("h3", "", monster.areas.length === 1 ? "Area" : "Areas"),
-            withChildren(element("div", "diary__areas"), ...monster.areas.map(areaFigure)), element("h3", "", "Heroes who met it"),
-            withChildren(element("ul", "diary__heroes"), ...monster.heroes.map(heroRow)))));
+        withChildren(element("div", "diary__details"),
+            withChildren(element("section", ""), element("h3", "", "Chronicle card"), chronicleCard(monster, frame)),
+            withChildren(element("section", ""), element("h3", "", monster.areas.length === 1 ? "Area" : "Areas"),
+                withChildren(element("div", "diary__areas"), ...monster.areas.map(areaFigure))),
+            withChildren(element("section", ""), element("h3", "", "Heroes who met it"),
+                withChildren(element("ul", "diary__heroes"), ...monster.heroes.map(heroRow))))));
     return tier;
 }
 

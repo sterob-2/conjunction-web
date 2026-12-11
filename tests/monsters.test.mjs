@@ -76,7 +76,7 @@ test("the lines say what a hero did", () => {
     assert.match(unreadLine(2), /^2 heroes could not be read/);
 });
 
-test("a researched monster shows its sheet, a sighted one only its silhouette and category", () => withDocument(() => {
+test("a researched monster shows its sheet, a sighted one only name and category; the card holds no picture", () => withDocument(() => {
     const researched = chronicleCard(WOLF, picture("f"));
     assert.deepEqual(texts(researched).slice(0, 2), ["Wolf, Lvl 1", "Stats"]);
     assert.ok(texts(researched).includes("38"));
@@ -85,7 +85,8 @@ test("a researched monster shows its sheet, a sighted one only its silhouette an
     assert.equal(researched.style.values["--monster-frame"], `url("/assets/img/monsters/${picture("f")}")`);
     const sighted = chronicleCard(SPIDER, picture("f"));
     assert.deepEqual(texts(sighted), ["Spider", "Animal"]);
-    assert.deepEqual(pictures(sighted), [`/assets/img/monsters/${picture("b")}`]);
+    assert.deepEqual(pictures(researched), []);
+    assert.deepEqual(pictures(sighted), []);
 }));
 
 test("the entry shows card, picture, area and each hero's kills", () => withDocument(() => {

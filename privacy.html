@@ -19,7 +19,7 @@
     <a class="backlink" href="/">&larr; Conjunction</a>
 
     <h1>Privacy Policy</h1>
-    <p class="stamp">Version 1.27 &middot; Last updated 8 December 2026</p>
+    <p class="stamp">Version 1.28 &middot; Last updated 11 December 2026</p>
 
     <div class="prose">
 
@@ -44,8 +44,8 @@
         Settings &rarr; Gameplay &rarr; Privacy; you leave the arena at Z&rsquo;Tirom. There is no
         advertising and no tracking across other apps. A <a href="#feedback">feedback report</a>
         reaches us only when you send it yourself. On this website you can
-        <a href="#website-sign-in">sign in</a> with the Google account you linked in the game to see your
-        arena names and the arena results; the website keeps that session in your browser for 30 days at most, so you do not have to sign in on every visit; Sign out ends it at once.</p>
+        <a href="#website-sign-in">sign in</a> with the Google account you linked in the game, or with a
+        one-time code you confirm in the game on your phone, to see your arena names and the arena results; the website keeps that session in your browser for 30 days at most, so you do not have to sign in on every visit; Sign out ends it at once.</p>
 
         <h2>Who is responsible</h2>
 
@@ -503,7 +503,20 @@
         an account. If the Google account is not linked in the game, the page says so, and nothing is
         signed in or stored.</p>
 
-        <p>The page swaps that sign-in at once for a narrower website session and drops the first one. The
+        <p id="website-code">You can also sign in on the sign-in page with a one-time code, without any Google
+        account, when you tap Show a sign-in code. The page then asks Unity Gaming Services Authentication for a
+        code named &ldquo;Web browser&rdquo; &mdash; a kind of device, never a person &mdash; and sends with it
+        a fingerprint of a random secret that stays on the page, so that only this page can use the code. Unity
+        sees your IP address and browser data with each of these calls, as with every sign-in. The page shows
+        the code and its picture (the link <code>conjunctiongame.com/c#&hellip;</code>, as in
+        <a href="#code-way">moving to another device</a>) and asks Unity every few seconds whether it was
+        confirmed; a code works for about two minutes. You confirm it in the game on your phone with Enter a
+        code, as described there; the phone shows that the code names a web browser before you tap Confirm. The
+        page is then signed in to the cloud account of that phone. Nothing besides the code, the device kind,
+        the secret&rsquo;s fingerprint and the secret itself is sent for this, and the page keeps neither the
+        code nor the secret once it is signed in or the code ran out.</p>
+
+        <p>Either way, the page swaps that sign-in at once for a narrower website session and drops the first one. The
         website session is accepted only by Cloud Save and Cloud Code, the services that hold your saved
         data; it cannot link or unlink a sign-in, change the account or delete it, and Unity no longer
         accepts it 30 days after you signed in. The page keeps it, with your Player ID and the day it ends, in
@@ -511,12 +524,12 @@
         without a new sign-in; it is never kept longer, and a visit does not extend it. Sign out deletes it
         from the browser at once, and so does clearing the site&rsquo;s data in your browser; the page then asks
         you to sign in again. Unity offers no way to end such a session early, so it stays valid there until its
-        30 days are over, while nothing on the page holds it any more. The page keeps no Google token, only the
-        website session. The pages use the session only to read your arena entries and the arena results in Cloud
+        30 days are over, while nothing on the page holds it any more. The page keeps no Google token and no
+        code, only the website session. The pages use the session only to read your arena entries and the arena results in Cloud
         Save; they write nothing, and set no cookie of their own.</p>
 
         <p>Legal basis: the sign-in you ask for by tapping Sign in with Google and choosing your Google
-        account, Art. 6(1)(b) GDPR; keeping the website session in your browser for 30 days, and Google&rsquo;s
+        account, or by tapping Show a sign-in code and confirming the code on your phone, Art. 6(1)(b) GDPR; keeping the website session in your browser for 30 days, and Google&rsquo;s
         <code>g_state</code> cookie, which is stored only after that tap, are strictly necessary for it
         (&sect; 25(2) no. 2 TDDDG).</p>
 
@@ -573,6 +586,10 @@
         write to the contact address above, and we will delete what we hold.</p>
 
         <h2 id="changes">Changes to this policy</h2>
+
+        <p>Version 1.28 adds signing in on this website with a one-time code you confirm in the game on your
+        phone, besides Google: what the page sends for the code and that the website session it leads to is the
+        same as after a Google sign-in. See <a href="#website-code">signing in on this website with a code</a>.</p>
 
         <p>Version 1.27 says how long an arena hand-in counts: a hero you hand in fights every week until the
         season ends, and the hand-in is kept in Cloud Save until then instead of for one week. See

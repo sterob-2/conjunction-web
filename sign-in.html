@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sign in - Conjunction</title>
-<meta name="description" content="Sign in to your Conjunction account with the Google account you linked in the game.">
+<meta name="description" content="Sign in to your Conjunction account with a code you confirm on your phone, or with the Google account you linked in the game.">
 <meta name="robots" content="noindex">
 
 <link rel="canonical" href="https://conjunctiongame.com/sign-in.html">
@@ -27,8 +27,11 @@
         <p class="note" id="sign-in-line" role="status" aria-live="polite" hidden></p>
 
         <div id="signed-out">
-            <p>Sign in with the Google account you linked to your heroes in the game. The website only
-            reads your account; it changes nothing in it and never makes a new one.</p>
+            <p>Sign in with the Google account you linked to your heroes in the game, or with a code you
+            confirm in the game on your phone. The website only reads your account; it changes nothing in
+            it and never makes a new one.</p>
+
+            <h2>With Google</h2>
 
             <div class="google-button">
                 <button type="button" class="btn" id="use-google">Sign in with Google</button>
@@ -38,6 +41,28 @@
             <p>Not linked yet? In the game, open <strong>Settings</strong>, then <strong>Gameplay</strong>,
             then <strong>Account</strong>, and tap <strong>Link with Google</strong>. Then sign in here with
             the same Google account.</p>
+
+            <h2>With a code from your phone</h2>
+
+            <p>No Google account needed: this works for every Conjunction account. The website shows a code,
+            and you confirm it in the game on the phone you play on.</p>
+
+            <button type="button" class="btn" id="show-code">Show a sign-in code</button>
+
+            <div class="code-way" id="code-panel" hidden>
+                <img class="code-qr" id="code-qr" alt="The sign-in code as a picture for your phone's camera">
+                <p class="sign-in-code" id="code-shown"></p>
+                <p class="code-lifetime" id="code-lifetime"></p>
+                <ol>
+                    <li>On your phone, open Conjunction, then <strong>Settings</strong> and the
+                    <strong>Gameplay</strong> tab.</li>
+                    <li>Under <strong>Account</strong>, tap <strong>Enter a code</strong>, type the code above
+                    and tap <strong>Check code</strong>. Or point your phone's camera at the picture.</li>
+                    <li>The game asks whether to sign in a web browser. Tap <strong>Confirm</strong>; this page
+                    signs in by itself.</li>
+                </ol>
+                <button type="button" class="btn" id="cancel-code">Cancel</button>
+            </div>
 
             <p>Your browser contacts Google only when you tap Sign in with Google. What signing in sends and
             keeps, and for how long, is in the <a href="/privacy.html#website-sign-in">privacy policy</a>.</p>
@@ -55,8 +80,8 @@
 
             <button type="button" class="btn sign-out" id="sign-out">Sign out</button>
 
-            <p class="session-end">Sign out removes the website session from this browser tab. It runs out
-            by itself seven days after you signed in.</p>
+            <p class="session-end">Sign out removes the website session from this browser. It runs out
+            by itself 30 days after you signed in.</p>
         </div>
 
     </div>

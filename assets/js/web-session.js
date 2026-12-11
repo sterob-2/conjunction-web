@@ -1,11 +1,14 @@
-// The website's sign-in to a player's cloud account: Google's ID token signs in to the account linked to that Google
-// account in the game and never makes a new one, and the first session is swapped at once for a child session that
-// only Cloud Save and Cloud Code accept and that ends after 30 days. Measured from this origin on 2026-11-24 (game repo,
-// docs/evidence/task-1506/). No DOM in here: the page passes in the network, the clock and the storage.
+// The website's sign-in to a player's cloud account, by Google or by a code the player confirms in the game on his
+// phone: Google's ID token signs in to the account linked to that Google account in the game and never makes a new one,
+// a confirmed code signs in to the account of the phone that confirmed it, and either first session is swapped at once
+// for a child session that only Cloud Save and Cloud Code accept and that ends after 30 days. Measured from this origin
+// on 2026-11-24 and 2026-12-11 (game repo, docs/evidence/task-1506/ and task-1469/). No DOM in here: the page passes in
+// the network, the clock and the storage.
 
 const PROJECT_ID = "c06069c5-7c65-4890-9e21-73686c2bd25b";
 const ENVIRONMENT = "production";
 const AUTHENTICATION = "https://player-auth.services.api.unity.com/v1/authentication";
+const CODE_LINK = `${AUTHENTICATION}/code-link`;
 const PLAYER_DATA = `https://cloud-save.services.api.unity.com/v1/data/projects/${PROJECT_ID}/players`;
 const GAME_DATA = `https://cloud-save.services.api.unity.com/v1/data/projects/${PROJECT_ID}/custom`;
 const HERO_VIEW = `https://cloud-code.services.api.unity.com/v1/projects/${PROJECT_ID}/modules/HeroView/List`;
@@ -37,6 +40,21 @@ export const WEB_SESSION_SECONDS = WEB_SESSION_DAYS * 24 * 60 * 60;
 
 export const STORAGE_KEY = "conjunction.webSession";
 
+/** The words a code names the website by; the phone's confirm question reads them as a device kind (game repo,
+ * DeviceKinds). */
+export const WEB_IDENTIFIER = "Web browser";
+
+/** The link a code's QR names: on a phone with the game it opens the confirm step (game repo, SignInCodes.LINK_PREFIX). */
+export const CODE_LINK_PREFIX = "https://conjunctiongame.com/c#";
+
+/** How often the page asks whether its code was confirmed, as often as the game does (Unity's SDK default). */
+export const CODE_POLL_MILLISECONDS = 5000;
+
+// The proof only this page holds that the code is its own (PKCE): its SHA-256 goes to Unity with the code request, the
+// verifier itself only with the sign-in, so whoever reads the code off the screen cannot sign in with it.
+const VERIFIER_LENGTH = 125;
+const VERIFIER_CHARACTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
 /** Why a step failed, each with its own line on the page. */
 export const Failure = Object.freeze({
     UNREACHABLE: "unreachable",
@@ -64,6 +82,35 @@ export const ARENA_ENTRY_KEYS = Object.freeze(
 export const signedIn = session => ({ status: "signedIn", session });
 export const NOT_LINKED = Object.freeze({ status: "notLinked" });
 export const failed = (failure, answer) => ({ status: "failed", failure, answer });
+export const WAITING = Object.freeze({ status: "waiting" });
+export const CODE_RAN_OUT = Object.freeze({ status: "codeRanOut" });
+
+/**
+ * A new sign-in code for this page, named 'Web browser': the code to show, the link its QR carries, and when it runs out
+ * by Unity's clock (Unix milliseconds; measured 2026-12-11: six lower-case letters and digits, case-sensitive, two minutes).
+ */
+export async function makeSignInCode(net) {
+    const verifier = newVerifier();
+    const made = await call(net, "POST", `${CODE_LINK}/generate`,
+        { body: { identifier: WEB_IDENTIFIER, codeChallenge: await challengeOf(verifier) } });
+    if (!made.ok) return failed(failureOf(made), made);
+    const { signInCode, codeLinkSessionId, expiration } = made.body;
+    const endsAt = Number(expiration);
+    const whole = typeof signInCode === "string" && signInCode.length > 0 && typeof codeLinkSessionId === "string"
+        && Number.isFinite(endsAt);
+    if (!whole) return failed(Failure.REFUSED, made);
+    return { status: "code", code: { signInCode, link: CODE_LINK_PREFIX + signInCode, sessionId: codeLinkSessionId, verifier, endsAt } };
+}
+
+/** Whether the phone confirmed the code yet: WAITING until it does, then signed in through the website's child
+ * session; Unity forgets a code that ran out (404). */
+export async function checkSignInCode(code, net) {
+    const answer = await call(net, "POST", `${CODE_LINK}/sign-in/${encodeURIComponent(code.sessionId)}`,
+        { body: { codeLinkSessionId: code.sessionId, codeVerifier: code.verifier } });
+    if (answer.status === NOT_FOUND) return CODE_RAN_OUT;
+    if (!answer.ok) return failed(failureOf(answer), answer);
+    return answer.body.idToken ? swapForTheWebSession(answer.body, net) : WAITING;
+}
 
 /**
  * Signs in to the cloud account that Google account is linked to in the game: sign-in only, so a Google account the game
@@ -100,10 +147,15 @@ export async function refreshAccess(session, net) {
     return signedIn({ ...session, sessionToken: refreshed.body.sessionToken, accessToken: refreshed.body.idToken });
 }
 
-/** Whether a failed call means the kept session is no good any more; no answer, a busy service or an item not written
- * yet leaves it be. */
+/** Whether a failure passes by itself: no answer or a busy service. */
+export function isPassing(failure) {
+    return failure === Failure.UNREACHABLE || failure === Failure.BUSY;
+}
+
+/** Whether a failed call means the kept session is no good any more; a passing failure or an item not written yet
+ * leaves it be. */
 export function endsTheSession(failure) {
-    return failure !== Failure.UNREACHABLE && failure !== Failure.BUSY && failure !== Failure.MISSING;
+    return !isPassing(failure) && failure !== Failure.MISSING;
 }
 
 /** The arena names of the player's handed-in heroes, as the game wrote them into his entries; read only. */
@@ -200,6 +252,17 @@ function readKept(storage) {
 
 function hasEnded(session, now) {
     return now >= session.endsAt;
+}
+
+function newVerifier() {
+    const random = crypto.getRandomValues(new Uint8Array(VERIFIER_LENGTH));
+    return Array.from(random, byte => VERIFIER_CHARACTERS[byte % VERIFIER_CHARACTERS.length]).join("");
+}
+
+/** The verifier's SHA-256 as lower-case hex, the form Unity's SDK sends (CodeChallengeGenerator.S256EncodeChallenge). */
+async function challengeOf(verifier) {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function isTheMissingAccount(answer) {

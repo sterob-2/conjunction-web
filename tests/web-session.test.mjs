@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import {
-    ARENA_ENTRY_KEYS, Failure, NOT_LINKED, RESULTS_PAGE_KEY, STORAGE_KEY, WEB_AUDIENCES, WEB_SESSION_SECONDS,
+    ARENA_ENTRY_KEYS, CODE_RAN_OUT, Failure, NOT_LINKED, WAITING, checkSignInCode, isPassing, makeSignInCode, RESULTS_PAGE_KEY, STORAGE_KEY, WEB_AUDIENCES, WEB_SESSION_SECONDS,
     arenaNamesIn, endsTheSession, forgetSession, keepSession, readArenaNames, readResultsPage, refreshAccess,
     renewSession, restoreSession, signInWithGoogle,
 } from "../assets/js/web-session.js";
@@ -261,4 +262,92 @@ test("readResultsPage tells an access Unity refuses as refused", async () => {
     const { net } = unity([{ method: "GET", path: "/custom/", status: 401,
         answer: { status: 401, title: "Unauthorized", detail: "invalid token" } }]);
     assert.deepEqual(await readResultsPage(SIGNED_IN, WEEK_ITEM, net), { ok: false, failure: Failure.REFUSED });
+});
+
+const CODE_MADE = {
+    method: "POST", path: "/code-link/generate",
+    answer: { signInCode: "qwerty", codeLinkSessionId: "link-1", expiration: String(NOW + 120000) },
+};
+const CODE_WAITING = { method: "POST", path: "/code-link/sign-in/link-1", answer: { userId: "", idToken: "", expiresIn: 0 } };
+const CODE_CONFIRMED = {
+    method: "POST", path: "/code-link/sign-in/link-1",
+    answer: { userId: "player-1", idToken: "full-access", sessionToken: "full-session", expiresIn: 3599 },
+};
+
+async function madeCode() {
+    const { net } = unity([CODE_MADE]);
+    return (await makeSignInCode(net)).code;
+}
+
+test("makeSignInCode names the website 'Web browser' and sends only the SHA-256 of its verifier, as hex", async () => {
+    const { net, calls } = unity([CODE_MADE]);
+    const { code } = await makeSignInCode(net);
+    assert.equal(calls[0].body.identifier, "Web browser");
+    const expected = createHash("sha256").update(code.verifier).digest("hex");
+    assert.equal(calls[0].body.codeChallenge, expected);
+    assert.equal(code.verifier.length, 125);
+    assert.doesNotMatch(JSON.stringify(calls[0].body), new RegExp(code.verifier));
+});
+
+test("makeSignInCode hands back the code, the link its QR carries and its end by Unity's clock", async () => {
+    const code = await madeCode();
+    assert.equal(code.signInCode, "qwerty");
+    assert.equal(code.link, "https://conjunctiongame.com/c#qwerty");
+    assert.equal(code.sessionId, "link-1");
+    assert.equal(code.endsAt, NOW + 120000);
+});
+
+test("makeSignInCode makes a new verifier for every code", async () => {
+    assert.notEqual((await madeCode()).verifier, (await madeCode()).verifier);
+});
+
+test("an answer without a code or an end is no code", async () => {
+    const { net } = unity([{ ...CODE_MADE, answer: { codeLinkSessionId: "link-1", expiration: "soon" } }]);
+    assert.equal((await makeSignInCode(net)).failure, Failure.REFUSED);
+});
+
+test("a busy code service is said to be busy", async () => {
+    const { net } = unity([{ ...CODE_MADE, status: 429, answer: { status: 429, title: "TOO_MANY_REQUESTS" } }]);
+    assert.equal((await makeSignInCode(net)).failure, Failure.BUSY);
+});
+
+test("checkSignInCode waits while the phone has not confirmed, presenting the code's own verifier", async () => {
+    const code = await madeCode();
+    const { net, calls } = unity([CODE_WAITING]);
+    assert.equal(await checkSignInCode(code, net), WAITING);
+    assert.deepEqual(calls[0].body, { codeLinkSessionId: "link-1", codeVerifier: code.verifier });
+});
+
+test("a confirmed code is swapped for the website's child session, scoped and for 30 days", async () => {
+    const code = await madeCode();
+    const { net, calls } = unity([CODE_CONFIRMED, CHILD_SESSION]);
+    const outcome = await checkSignInCode(code, net);
+    assert.deepEqual(calls[1].body, { sessionToken: "full-session", audiences: ["cloud-save", "cloud-code"], ttlSeconds: 2592000 });
+    assert.deepEqual(outcome.session,
+        { playerId: "player-1", sessionToken: "web-session", endsAt: NOW + THIRTY_DAYS, accessToken: "web-access" });
+    assert.doesNotMatch(JSON.stringify(outcome), /full-session|full-access/);
+});
+
+test("a code Unity no longer knows has run out", async () => {
+    const code = await madeCode();
+    const { net } = unity([{ ...CODE_WAITING, status: 404,
+        answer: { status: 404, title: "RESOURCE_NOT_FOUND", detail: "code link session not found" } }]);
+    assert.equal(await checkSignInCode(code, net), CODE_RAN_OUT);
+});
+
+test("a code's sign-in is kept like Google's: restored on the next visit and gone after Sign out", async () => {
+    const code = await madeCode();
+    const { net } = unity([CODE_CONFIRMED, CHILD_SESSION]);
+    const { session } = await checkSignInCode(code, net);
+    const storage = memoryStorage();
+    keepSession(storage, session);
+    assert.equal(restoreSession(storage, NOW + A_DAY).sessionToken, "web-session");
+    forgetSession(storage);
+    assert.equal(restoreSession(storage, NOW + A_DAY), undefined);
+});
+
+test("no answer and a busy service pass by themselves; a refusal does not", () => {
+    assert.ok(isPassing(Failure.UNREACHABLE));
+    assert.ok(isPassing(Failure.BUSY));
+    assert.ok(!isPassing(Failure.REFUSED));
 });

@@ -1,14 +1,23 @@
-// The sign-in page: Sign in with Google, the player's arena names once signed in, and Sign out. The layout is all in
-// sign-in.html; this only shows and hides its parts and fills the list. Google's script is fetched only after the
-// player taps the page's own Sign in with Google, because it contacts Google and keeps a cookie of its own here.
+// The sign-in page: Sign in with Google or with a code confirmed in the game, the player's arena names once signed in,
+// and Sign out. The layout is all in sign-in.html; this only shows and hides its parts and fills the list and the code.
+// Google's script is fetched only after the player taps the page's own Sign in with Google, because it contacts Google
+// and keeps a cookie of its own here.
 import { ARENA_RESULTS_PATH, arenaReturnFrom } from "./arena-return.js";
 import { browserNet as net, openDeviceStorage } from "./browser.js";
+import qrcode from "./vendor/qrcode.mjs";
 import {
-    Failure, GOOGLE_CLIENT_ID, endsTheSession, forgetSession, keepSession, readArenaNames, refreshAccess,
-    renewSession, restoreSession, signInWithGoogle,
+    CODE_POLL_MILLISECONDS, CODE_RAN_OUT, Failure, GOOGLE_CLIENT_ID, checkSignInCode, endsTheSession, forgetSession, isPassing,
+    keepSession, makeSignInCode, readArenaNames, refreshAccess, renewSession, restoreSession, signInWithGoogle,
 } from "./web-session.js";
 
 const GOOGLE_SCRIPT = "https://accounts.google.com/gsi/client";
+
+// Six pixels a module, and the four modules of light border a QR needs to be read.
+const QR_MODULE_PIXELS = 6;
+const QR_QUIET_MODULES = 4;
+// How long the page keeps asking past the code's end while it gets no answer, before it calls the code run out.
+const NO_ANSWER_GRACE_MILLISECONDS = 60 * 1000;
+const A_MINUTE = 60 * 1000;
 
 const LINES = Object.freeze({
     notLinked: "This Google account is not linked to a Conjunction account, so nothing was signed in and nothing "
@@ -20,6 +29,7 @@ const LINES = Object.freeze({
     [Failure.REFUSED]: "The sign-in service did not accept this sign-in. Try again, or write to "
         + "info@conjunctiongame.com.",
     [Failure.RAN_OUT]: "Your website session has ended. Sign in again.",
+    codeRanOut: "The code ran out. Make a new one.",
     signedOut: "You are signed out.",
     googleUnreachable: "Google's sign-in could not be loaded. Check your connection and try again.",
     chooseAccount: "Now choose your Google account with Google's button.",
@@ -38,6 +48,12 @@ const page = {
     signedIn: document.getElementById("signed-in"),
     useGoogle: document.getElementById("use-google"),
     googleButton: document.getElementById("google-button"),
+    showCode: document.getElementById("show-code"),
+    codePanel: document.getElementById("code-panel"),
+    codeQr: document.getElementById("code-qr"),
+    codeShown: document.getElementById("code-shown"),
+    codeLifetime: document.getElementById("code-lifetime"),
+    cancelCode: document.getElementById("cancel-code"),
     names: document.getElementById("arena-names"),
     noNames: document.getElementById("no-arena-names"),
     signOut: document.getElementById("sign-out"),
@@ -45,19 +61,22 @@ const page = {
 };
 
 let googleReady;
-// Counts the sign-ins and sign-outs, so a read that answers after Sign out or a later sign-in shows nothing.
+// Counts the sign-ins, codes and sign-outs, so an answer that comes after Sign out, Cancel or a later sign-in shows
+// nothing, and a code's wait stops.
 let signInRound = 0;
 
 page.signOut.addEventListener("click", signOut);
 page.useGoogle.addEventListener("click", sayWhenItFails(showGoogleButton));
+page.showCode.addEventListener("click", sayWhenItFails(showCode));
+page.cancelCode.addEventListener("click", cancelCode);
 sayWhenItFails(start)();
 
 async function start() {
     const kept = restoreSession(storage, net.now());
-    if (!kept) return offerGoogle();
+    if (!kept) return showSignedOutPanel();
     const refreshed = await refreshAccess(kept, net);
     if (refreshed.status === "signedIn") {
-        if (!renewSession(storage, refreshed.session)) return offerGoogle();
+        if (!renewSession(storage, refreshed.session)) return showSignedOutPanel();
         return showSignedIn(refreshed.session);
     }
     if (!endsTheSession(refreshed.failure)) {
@@ -67,7 +86,7 @@ async function start() {
     }
     forgetSession(storage);
     report(refreshed);
-    return offerGoogle();
+    return showSignedOutPanel();
 }
 
 async function onGoogleCredential(response) {
@@ -76,9 +95,67 @@ async function onGoogleCredential(response) {
     const outcome = await signInWithGoogle(response.credential, net);
     if (round !== signInRound) return;
     if (outcome.status !== "signedIn") return report(outcome);
-    keepSession(storage, outcome.session);
+    enter(outcome.session);
+}
+
+async function showCode() {
+    say("");
+    const round = ++signInRound;
+    page.showCode.hidden = true;
+    const made = await makeSignInCode(net);
+    if (round !== signInRound) return;
+    if (made.status !== "code") {
+        page.showCode.hidden = false;
+        return report(made);
+    }
+    showCodePanel(made.code);
+    const outcome = await waitForThePhone(made.code, round);
+    if (round !== signInRound) return;
+    hideCode();
+    if (outcome.status !== "signedIn") return report(outcome);
+    enter(outcome.session);
+}
+
+/** Asks Unity every few seconds until the phone confirmed the code, the code ran out, or the page stopped the wait. */
+async function waitForThePhone(code, round) {
+    for (;;) {
+        await new Promise(resolve => setTimeout(resolve, CODE_POLL_MILLISECONDS));
+        if (round !== signInRound) return undefined;
+        const outcome = await checkSignInCode(code, net);
+        if (outcome.status === "waiting") continue;
+        if (outcome.status !== "failed" || !isPassing(outcome.failure)) return outcome;
+        console.warn(`The code's confirmation could not be asked for (${outcome.failure}):`, describe(outcome.answer));
+        if (net.now() > code.endsAt + NO_ANSWER_GRACE_MILLISECONDS) return CODE_RAN_OUT;
+    }
+}
+
+function showCodePanel(code) {
+    const qr = qrcode(0, "M");
+    qr.addData(code.link);
+    qr.make();
+    page.codeQr.src = qr.createDataURL(QR_MODULE_PIXELS, QR_MODULE_PIXELS * QR_QUIET_MODULES);
+    page.codeShown.textContent = code.signInCode;
+    const minutes = Math.max(1, Math.round((code.endsAt - net.now()) / A_MINUTE));
+    page.codeLifetime.textContent = `This code works for about ${minutes} minute${minutes === 1 ? "" : "s"}.`;
+    page.codePanel.hidden = false;
+}
+
+function cancelCode() {
+    signInRound++;
+    hideCode();
+}
+
+function hideCode() {
+    page.codePanel.hidden = true;
+    page.codeQr.removeAttribute("src");
+    page.codeShown.textContent = "";
+    page.showCode.hidden = false;
+}
+
+function enter(session) {
+    keepSession(storage, session);
     if (resultsPage) return location.assign(resultsPage);
-    return showSignedIn(outcome.session);
+    return showSignedIn(session);
 }
 
 async function showSignedIn(session) {
@@ -115,18 +192,20 @@ function signOut() {
     page.names.replaceChildren();
     page.noNames.hidden = true;
     say(LINES.signedOut);
-    offerGoogle();
+    showSignedOutPanel();
 }
 
-function offerGoogle() {
+function showSignedOutPanel() {
     page.signedIn.hidden = true;
     page.signedOut.hidden = false;
     page.googleButton.hidden = true;
     page.googleButton.replaceChildren();
     page.useGoogle.hidden = false;
+    hideCode();
 }
 
 async function showGoogleButton() {
+    cancelCode();
     page.useGoogle.hidden = true;
     say("");
     try {
@@ -176,6 +255,7 @@ function sayWhenItFails(step) {
 
 function report(outcome) {
     if (outcome.status === "notLinked") return say(LINES.notLinked);
+    if (outcome.status === "codeRanOut") return say(LINES.codeRanOut);
     console.warn(`Sign-in failed (${outcome.failure}):`, describe(outcome.answer));
     say(LINES[outcome.failure]);
 }

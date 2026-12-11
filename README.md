@@ -6,7 +6,9 @@ No framework, no build step: plain HTML, one stylesheet and a few small script m
 
 ```
 index.html            landing page
-sign-in.html          sign-in with the Google account linked in the game; shows the player's arena names
+sign-in.html          sign-in with the Google account linked in the game or a code confirmed on the phone; shows
+                      the player's arena names
+c.html                the page a sign-in code's QR names: shows the code from behind the '#'
 privacy.html          privacy policy
 legal-notice.html     Impressum (§ 5 DDG)
 delete-account.html   how to delete the cloud account (Google Play's account deletion link)
@@ -20,6 +22,8 @@ assets/js/arena-gate.js     fills an arena results page for a website session, e
 assets/js/arena-access.js   reads a results page's Cloud Save item with the website session, without the DOM
 assets/js/arena-return.js   the way from a results page to the sign-in and back
 assets/js/browser.js        the browser's network, clock and device storage for the two pages
+assets/js/vendor/qrcode.mjs Kazuhiko Arase's QR Code Generator 2.0.4 (npm qrcode-generator, MIT, its notice in the
+                            file's head), unchanged; draws the sign-in code's QR
 assets/img/           web-sized art, produced by the script below
 assets/img/shots/     the screenshots of the latest Closed build, written by the game repo
 assets/img/items/     the item pictures of the arena results, written by the game repo's tools/arena/export_item_icons.py
@@ -40,6 +44,13 @@ kept in `localStorage`, so a visit within the 30 days on the same device and bro
 `docs/evidence/task-1506/`). Two settings outside this repo carry it: the Google web client in `web-session.js`
 lists `https://conjunctiongame.com` among its authorised JavaScript origins, and Unity's Google provider names the
 same client.
+
+The code way (TASK-1469) needs no provider: on Show a sign-in code the page asks Unity's Code-Link for a code named
+`Web browser` with the SHA-256 (hex) of a verifier that never leaves the page, shows the code and its QR
+(`https://conjunctiongame.com/c#<code>`, which opens the game's confirm step on a phone with the game), asks every
+five seconds whether the phone confirmed it, and swaps the confirmed sign-in for the same child session as Google's.
+Codes are six lower-case letters and digits, case-sensitive, and live two minutes; measured with CORS from this origin on
+2026-12-11 (the game repo's `docs/evidence/task-1469/`).
 
 The tests need Node 22 or later and nothing else:
 

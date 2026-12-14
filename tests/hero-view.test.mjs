@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
-import { backupLine, chestMessage, heroIndex, heroLinks, heroTitle } from "../assets/js/hero-view.js";
+import { backupLine, chestMessage, heroIndex, heroLinks, heroTitle, readWithWaitingLine } from "../assets/js/hero-view.js";
 import { nodeCard, wheelWidth } from "../assets/js/hero-wheel.js";
 import { chartedLabels, chestItem, loadWheel, pictureOf, renderPaperdoll } from "../assets/js/paperdoll.js";
-import { readHeroViews } from "../assets/js/web-session.js";
+import { HERO_VIEW_KEPT_MILLISECONDS, forgetSession, readHeroViews, readHeroViewsKept } from "../assets/js/web-session.js";
+import { memoryStorage } from "./unity-fake.mjs";
 
 test("Cloud Code receives the access token and no player or hero identifier", async () => {
     const view = { heroes: [], wheelVersion: "1".repeat(64) };
@@ -18,6 +19,67 @@ test("Cloud Code receives the access token and no player or hero identifier", as
         },
     };
     assert.deepEqual(await readHeroViews({ playerId: "excluded", accessToken: "child-access" }, net), { ok: true, view });
+});
+
+const HERO_VIEW = { heroes: [], wheelVersion: "1".repeat(64) };
+const SESSION = { playerId: "player-1", accessToken: "child-access" };
+
+function heroViewNet(now = { at: 1000 }) {
+    const net = {
+        calls: 0, now: () => now.at,
+        fetch: async () => { net.calls++; return new Response(JSON.stringify({ output: JSON.stringify(HERO_VIEW) })); },
+    };
+    return net;
+}
+
+test("the hero view read at sign-in is kept, so the hero page opened soon after makes no call", async () => {
+    const storage = memoryStorage(), now = { at: 1000 }, net = heroViewNet(now);
+    await readHeroViewsKept(SESSION, storage, net);
+    now.at += HERO_VIEW_KEPT_MILLISECONDS - 1;
+    assert.deepEqual(await readHeroViewsKept(SESSION, storage, net), { ok: true, view: HERO_VIEW });
+    assert.equal(net.calls, 1);
+});
+
+test("a kept hero view that is too old, or another player's, is read anew", async () => {
+    const storage = memoryStorage(), now = { at: 1000 }, net = heroViewNet(now);
+    await readHeroViewsKept(SESSION, storage, net);
+    await readHeroViewsKept({ ...SESSION, playerId: "player-2" }, storage, net);
+    now.at += HERO_VIEW_KEPT_MILLISECONDS;
+    await readHeroViewsKept({ ...SESSION, playerId: "player-2" }, storage, net);
+    assert.equal(net.calls, 3);
+});
+
+test("a failed read keeps nothing, and Sign out forgets the kept hero view", async () => {
+    const storage = memoryStorage();
+    const closed = { now: () => 1000, fetch: async () => new Response("{}", { status: 500 }) };
+    assert.equal((await readHeroViewsKept(SESSION, storage, closed)).ok, false);
+    assert.equal(storage.items.size, 0);
+    const net = heroViewNet();
+    await readHeroViewsKept(SESSION, storage, net);
+    forgetSession(storage);
+    await readHeroViewsKept(SESSION, storage, net);
+    assert.equal(net.calls, 2);
+});
+
+test("a storage that is full still hands back the read hero view", async t => {
+    t.mock.method(console, "warn", () => {});
+    const storage = { ...memoryStorage(), setItem: () => { throw new Error("quota"); } };
+    assert.equal((await readHeroViewsKept(SESSION, storage, heroViewNet())).ok, true);
+});
+
+test("a read that takes long says on the status line that it is still going, a quick one does not", async t => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const quick = { textContent: "Reading" };
+    assert.equal(await readWithWaitingLine(quick, async () => "done"), "done");
+    t.mock.timers.tick(60000);
+    assert.equal(quick.textContent, "Reading");
+    const slow = { textContent: "Reading" };
+    let finish;
+    const reading = readWithWaitingLine(slow, () => new Promise(resolve => { finish = resolve; }));
+    t.mock.timers.tick(3000);
+    assert.match(slow.textContent, /^Still reading your cloud heroes/);
+    finish("late");
+    assert.equal(await reading, "late");
 });
 
 test("a malformed projection stays closed", async () => {

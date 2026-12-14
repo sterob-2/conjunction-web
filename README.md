@@ -52,6 +52,11 @@ five seconds whether the phone confirmed it, and swaps the confirmed sign-in for
 Codes are six lower-case letters and digits, case-sensitive, and live two minutes; measured with CORS from this origin on
 2026-12-11 (the game repo's `docs/evidence/task-1469/`).
 
+The hero page (`hero.html`) reads its heroes from the Cloud Code module `HeroView`, whose first call after an idle hour takes
+about 17 s while Cloud Code starts the container (TASK-1767, the game repo's `docs/evidence/task-1767/`). So the sign-in page
+asks for the hero view right when it shows the signed-in panel, and the answer is kept in the same storage for five minutes
+(Sign out drops it); the hero page uses the kept answer and otherwise says on its status line that the read is still going.
+
 The tests need Node 22 or later and nothing else:
 
 ```powershell

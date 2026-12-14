@@ -40,6 +40,11 @@ export const WEB_SESSION_SECONDS = WEB_SESSION_DAYS * 24 * 60 * 60;
 
 export const STORAGE_KEY = "conjunction.webSession";
 
+/** Where the last hero view is kept beside the session, and for how long it stands in for a new call: the first call
+ * after an idle hour starts Cloud Code's container and took 16.6 s (game repo, docs/evidence/task-1767/). */
+export const HERO_VIEW_KEY = "conjunction.heroView";
+export const HERO_VIEW_KEPT_MILLISECONDS = 5 * 60 * 1000;
+
 /** The words a code names the website by; the phone's confirm question reads them as a device kind (game repo,
  * DeviceKinds). */
 export const WEB_IDENTIFIER = "Web browser";
@@ -201,6 +206,41 @@ export async function readMonsterDiary(session, net) {
     return readProjection(session, net, MONSTER_DIARY, view => Array.isArray(view?.monsters) && typeof view.frame === "string");
 }
 
+/**
+ * The hero view for the hero page: the one kept from a call of the last minutes, else a new call, kept for the next page.
+ * The sign-in page calls it right at sign-in, so the slow start of Cloud Code's container is over by the time the hero page opens.
+ */
+export async function readHeroViewsKept(session, storage, net) {
+    const kept = keptHeroView(storage, session.playerId, net.now());
+    if (kept) return { ok: true, view: kept };
+    const read = await readHeroViews(session, net);
+    if (read.ok) keepHeroView(storage, session.playerId, read.view, net.now());
+    return read;
+}
+
+function keptHeroView(storage, playerId, now) {
+    const kept = readKeptHeroView(storage);
+    const fresh = kept?.playerId === playerId && now - kept.at < HERO_VIEW_KEPT_MILLISECONDS && now >= kept.at;
+    return fresh ? kept.view : undefined;
+}
+
+function readKeptHeroView(storage) {
+    try {
+        return JSON.parse(storage.getItem(HERO_VIEW_KEY) ?? "null") ?? undefined;
+    } catch (unreadable) {
+        console.warn("The kept hero view could not be read and is ignored:", unreadable);
+        return undefined;
+    }
+}
+
+function keepHeroView(storage, playerId, view, now) {
+    try {
+        storage.setItem(HERO_VIEW_KEY, JSON.stringify({ playerId, at: now, view }));
+    } catch (full) {
+        console.warn("The hero view could not be kept for the next page:", full);
+    }
+}
+
 async function readProjection(session, net, url, isProjection) {
     const read = await call(net, "POST", url, { access: session.accessToken, body: { params: {} } });
     if (!read.ok) return { ok: false, failure: failureOf(read) };
@@ -236,6 +276,7 @@ export function restoreSession(storage, now) {
 
 export function forgetSession(storage) {
     storage.removeItem(STORAGE_KEY);
+    storage.removeItem(HERO_VIEW_KEY);
 }
 
 function readKept(storage) {

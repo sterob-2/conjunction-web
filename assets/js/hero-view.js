@@ -1,10 +1,12 @@
 import { browserNet, openDeviceStorage } from "./browser.js";
 import { inspectWheel } from "./hero-wheel.js";
 import { chestItem, renderPaperdoll, renderWheel, UPDATE } from "./paperdoll.js";
-import { endsTheSession, forgetSession, readHeroViews, refreshAccess, renewSession, restoreSession } from "./web-session.js";
+import { endsTheSession, forgetSession, readHeroViewsKept, refreshAccess, renewSession, restoreSession } from "./web-session.js";
 
 const CANNOT_READ = "This hero could not be read from its cloud backup.";
 const TRY_AGAIN = "Your cloud heroes could not be read. Reload the page to try again.";
+const WAITING = "Still reading your cloud heroes. After a longer break this can take up to 20 seconds.";
+const WAITING_AFTER_MILLISECONDS = 3000;
 const BACKUP_FORMAT = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
 
 export function backupLine(stamp) {
@@ -12,6 +14,16 @@ export function backupLine(stamp) {
     const date = new Date(stamp);
     return Number.isFinite(date.getTime())
         ? `Backed up ${BACKUP_FORMAT.format(date)} from your phone` : "Backup date unavailable";
+}
+
+/** Runs the read and, while it takes longer than a warm call does, says on the status line that it is still going. */
+export async function readWithWaitingLine(status, read) {
+    const slow = setTimeout(() => { status.textContent = WAITING; }, WAITING_AFTER_MILLISECONDS);
+    try {
+        return await read();
+    } finally {
+        clearTimeout(slow);
+    }
 }
 
 export function heroIndex(hash, count) {
@@ -64,7 +76,7 @@ function start(page, storage) {
             return logIn();
         }
         if (!renewSession(storage, refreshed.session)) return logIn();
-        const result = await readHeroViews(refreshed.session, browserNet);
+        const result = await readWithWaitingLine(status, () => readHeroViewsKept(refreshed.session, storage, browserNet));
         if (!result.ok) {
             status.textContent = TRY_AGAIN;
             return;

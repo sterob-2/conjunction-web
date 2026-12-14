@@ -7,7 +7,7 @@ import { browserNet as net, openDeviceStorage } from "./browser.js";
 import qrcode from "./vendor/qrcode.mjs";
 import {
     CODE_POLL_MILLISECONDS, CODE_RAN_OUT, Failure, GOOGLE_CLIENT_ID, checkSignInCode, endsTheSession, forgetSession, isPassing,
-    keepSession, makeSignInCode, readArenaNames, refreshAccess, renewSession, restoreSession, signInWithGoogle,
+    keepSession, makeSignInCode, readArenaNames, readHeroViewsKept, refreshAccess, renewSession, restoreSession, signInWithGoogle,
 } from "./web-session.js";
 
 const GOOGLE_SCRIPT = "https://accounts.google.com/gsi/client";
@@ -161,6 +161,7 @@ function enter(session) {
 async function showSignedIn(session) {
     const round = signInRound;
     showSignedInPanel();
+    warmHeroView(session);
     const read = await readArenaNames(session, net);
     if (round !== signInRound) return;
     if (!read.ok) {
@@ -168,6 +169,13 @@ async function showSignedIn(session) {
         return say(LINES.namesUnread);
     }
     listArenaNames(read.names);
+}
+
+/** Asks for the hero view now, unawaited: the first call after an idle hour takes about 17 s and the hero page then finds it kept. */
+function warmHeroView(session) {
+    readHeroViewsKept(session, storage, net).then(read => {
+        if (!read.ok) console.warn(`The hero view could not be read ahead (${read.failure}).`);
+    });
 }
 
 function showSignedInPanel() {

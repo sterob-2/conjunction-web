@@ -29,6 +29,12 @@ test("without a website session the page asks Unity nothing and keeps the sign-i
     assert.equal(calls.length, 0);
 });
 
+test("without a website session the compendium's entries are not asked for either", async () => {
+    const { net, calls } = unityAt([REFRESHED, RESULTS], NOW);
+    assert.deepEqual(await openResults(keeping(), net, "compendium-web"), closed(""));
+    assert.equal(calls.length, 0);
+});
+
 test("a session past its end date is dropped, never presented, and the sign-in stays", async () => {
     const storage = keeping({ ...KEPT, endsAt: NOW });
     const { net, calls } = unityAt([REFRESHED, RESULTS], NOW);
@@ -81,7 +87,7 @@ test("an access Unity refuses at the item closes the page and forgets the sessio
 test("an item the job has not written yet says so and keeps the session", async () => {
     const storage = keeping(KEPT);
     const { net } = unityAt([REFRESHED, { method: "GET", path: "/custom/", answer: { results: [] } }], NOW);
-    assert.deepEqual(await openResults(storage, net, ITEM), closed("These results are not published yet."));
+    assert.deepEqual(await openResults(storage, net, ITEM), closed("This page is not published yet."));
     assert.notEqual(storage.getItem(STORAGE_KEY), null);
 });
 

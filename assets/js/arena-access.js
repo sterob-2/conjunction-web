@@ -1,17 +1,18 @@
-// Whether this browser may see an arena results page, and what it shows: the results live in Cloud Save (game repo,
-// tools/arena/arena_web_site.py) and Unity hands them only to a signed-in player, so a page opens only for the website
-// session this browser keeps (sign-in.html, TASK-1506). No DOM in here: the page passes in the storage and the network.
+// Whether this browser may see a locked page, and what it shows: an arena results page's results and the compendium's
+// entries live in Cloud Save (game repo, tools/arena/arena_web_site.py and tools/web/compendium_website.py) and Unity
+// hands them only to a signed-in player, so a page opens only for the website session this browser keeps (sign-in.html,
+// TASK-1506). No DOM in here: the page passes in the storage and the network.
 import {
     Failure, endsTheSession, forgetSession, readResultsPage, refreshAccess, renewSession, restoreSession,
 } from "./web-session.js";
 
 const LINES = Object.freeze({
-    [Failure.RAN_OUT]: "Your website session has ended. Sign in again to see the results.",
-    [Failure.REFUSED]: "Your website session is no longer accepted. Sign in again to see the results.",
+    [Failure.RAN_OUT]: "Your website session has ended. Sign in again to see this page.",
+    [Failure.REFUSED]: "Your website session is no longer accepted. Sign in again to see this page.",
     [Failure.NOT_SET_UP]: "Signing in is not open on the website yet.",
-    [Failure.UNREACHABLE]: "The results could not be reached. Reload the page to try again.",
-    [Failure.BUSY]: "The results are busy right now. Reload the page in a moment.",
-    [Failure.MISSING]: "These results are not published yet.",
+    [Failure.UNREACHABLE]: "This page could not be reached. Reload it to try again.",
+    [Failure.BUSY]: "This page is busy right now. Reload it in a moment.",
+    [Failure.MISSING]: "This page is not published yet.",
 });
 
 export const shown = page => ({ status: "shown", page });

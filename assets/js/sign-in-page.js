@@ -2,7 +2,7 @@
 // and Sign out. The layout is all in sign-in.html; this only shows and hides its parts and fills the list and the code.
 // Google's script is fetched only after the player taps the page's own Sign in with Google, because it contacts Google
 // and keeps a cookie of its own here.
-import { ARENA_RESULTS_PATH, arenaReturnFrom } from "./arena-return.js";
+import { ARENA_RESULTS_PATH, backLineFor, returnPathFrom } from "./arena-return.js";
 import { browserNet as net, openDeviceStorage } from "./browser.js";
 import qrcode from "./vendor/qrcode.mjs";
 import {
@@ -36,12 +36,11 @@ const LINES = Object.freeze({
     namesUnread: "You are signed in, but your arena names could not be read just now. Reload the page to try again.",
     unexpected: "Something went wrong on this page. Reload it to try again.",
     seeResults: "See the arena results",
-    backToResults: "Back to the arena results",
 });
 
 const storage = openDeviceStorage();
-// The arena results page that sent the player here, to go back to once he is signed in.
-const resultsPage = arenaReturnFrom(location.search, location.origin);
+// The locked page that sent the player here, to go back to once he is signed in.
+const returnPath = returnPathFrom(location.search, location.origin);
 const page = {
     line: document.getElementById("sign-in-line"),
     signedOut: document.getElementById("signed-out"),
@@ -154,7 +153,7 @@ function hideCode() {
 
 function enter(session) {
     keepSession(storage, session);
-    if (resultsPage) return location.assign(resultsPage);
+    if (returnPath) return location.assign(returnPath);
     return showSignedIn(session);
 }
 
@@ -181,8 +180,8 @@ function warmHeroView(session) {
 function showSignedInPanel() {
     page.signedOut.hidden = true;
     page.signedIn.hidden = false;
-    page.backToResults.href = resultsPage ?? ARENA_RESULTS_PATH;
-    page.backToResults.textContent = resultsPage ? LINES.backToResults : LINES.seeResults;
+    page.backToResults.href = returnPath ?? ARENA_RESULTS_PATH;
+    page.backToResults.textContent = returnPath ? backLineFor(returnPath) : LINES.seeResults;
 }
 
 function listArenaNames(names) {

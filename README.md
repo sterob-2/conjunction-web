@@ -18,9 +18,10 @@ CNAME                 the custom domain, read by GitHub Pages
 assets/css/site.css
 assets/js/web-session.js    the sign-in against Unity Gaming Services, without the DOM
 assets/js/sign-in-page.js   the sign-in page's buttons and lines
-assets/js/arena-gate.js     fills an arena results page for a website session, else shows its sign-in panel
-assets/js/arena-access.js   reads a results page's Cloud Save item with the website session, without the DOM
-assets/js/arena-return.js   the way from a results page to the sign-in and back
+assets/js/arena-gate.js     fills a locked page (arena results, compendium) for a website session, else shows its
+                            sign-in panel
+assets/js/arena-access.js   reads a locked page's Cloud Save item with the website session, without the DOM
+assets/js/arena-return.js   the way from a locked page to the sign-in and back
 assets/js/browser.js        the browser's network, clock and device storage for the two pages
 assets/js/vendor/qrcode.mjs Kazuhiko Arase's QR Code Generator 2.0.4 (npm qrcode-generator, MIT, its notice in the
                             file's head), unchanged; draws the sign-in code's QR
@@ -29,6 +30,8 @@ assets/img/shots/     the screenshots of the latest Closed build, written by the
 assets/img/items/     the item pictures of the arena results, written by the game repo's tools/arena/export_item_icons.py
 arena-results/        the arena results pages' shells, written by the game repo's arena job (not in the sitemap,
                       robots-blocked); their results live in Cloud Save and open only after signing in
+compendium/           the compendium's shell, styles and pictures, written by the game repo's tools/web/compendium.py
+                      (noindex, not in the sitemap); its entries live in Cloud Save and open only after signing in
 tests/                node --test, for the script modules
 tools/prepare_images.py
 ```

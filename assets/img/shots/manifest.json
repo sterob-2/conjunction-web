@@ -1,7 +1,7 @@
 {
-  "version": "0.6.3",
-  "versionCode": 60313,
-  "picturesOf": 60311,
+  "version": "0.6.4",
+  "versionCode": 60422,
+  "picturesOf": 60421,
   "shots": [
     {
       "file": "store-01-world-map.webp",
@@ -38,6 +38,12 @@
       "caption": "Act II: the Desolated Lands beyond the gate, the Pool of Sacrifice waiting",
       "width": 720,
       "height": 1280
+    },
+    {
+      "file": "store-07-act-iii-map.webp",
+      "caption": "Act III: the Dwarven City, The Last Hearth and the three ways into the mountain",
+      "width": 720,
+      "height": 1280
     }
   ],
   "files": [
@@ -46,6 +52,7 @@
     "store-03-skill-wheel.webp",
     "store-04-equipment.webp",
     "store-05-arena.webp",
-    "store-06-act-ii-map.webp"
+    "store-06-act-ii-map.webp",
+    "store-07-act-iii-map.webp"
   ]
 }

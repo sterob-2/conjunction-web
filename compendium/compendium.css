@@ -45,14 +45,6 @@ a { color: var(--Gold); }
 .controls select { flex: 1 1 150px; }
 .nothing { color: var(--TextBoneDim); }
 
-/* Veiled: bosses and legendary items show their veil until a tap */
-.veil-label, .tap-hint { display: none; }
-.is-veiled .real-name { display: none; }
-.is-veiled .veil-label { display: inline; font-style: italic; }
-.is-veiled .tap-hint { display: block; }
-.is-veiled .entry__picture { filter: brightness(0.08) blur(6px); }
-.is-veiled .entry__body { display: none; }
-
 /* The entry */
 .entry__picture { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; }
 .entry__subtitle { margin: 0 0 8px; color: var(--GoldDim); font-weight: 700; }
@@ -89,8 +81,9 @@ a { color: var(--Gold); }
     display: flex; align-items: center; min-height: 48px; padding: 0 16px;
     color: var(--InkDark); text-decoration: none; font: 700 1.2rem "Cormorant Garamond", Georgia, serif;
 }
+.book__group { position: sticky; top: -12px; padding: 8px 16px; background: var(--ParchmentAged); color: var(--InkBronze);
+               font: 700 0.9rem "Lato", sans-serif; }
 .book__list .is-current a { background: var(--ParchmentAged); color: var(--InkRed); }
-.book__list .is-veiled a { color: var(--InkSepia); }
 .book__pages { padding: 16px 20px; min-width: 0; }
 .book__page h3 { color: var(--InkRed); }
 .book__page h2 { color: var(--InkRed); font-size: 1.8rem; }
@@ -99,13 +92,20 @@ a { color: var(--Gold); }
 .book__page .entry__table { clear: both; }
 .book__page .entry__table th, .book__page .entry__table td { border-color: var(--ParchmentAged); }
 .book__page a { color: var(--InkRed); }
-.book__art { position: relative; float: right; width: 40%; max-width: 220px; margin: 0 0 12px 16px;
+.book__art { float: right; width: 40%; max-width: 220px; margin: 0 0 12px 16px;
              background: var(--CardBackground); border: 2px solid var(--InkBronze); border-radius: 6px; }
-.book__art .tap-hint {
-    position: absolute; inset: 0; width: 100%; border: 0; background: none; color: var(--Gold);
-    font: 700 1rem "Lato", sans-serif; cursor: pointer;
-}
-.book__page.is-veiled h2 { color: var(--InkSepia); }
+.book__art--item { background: url(item-ground.webp) center / cover; padding: 8px; }
+.book__art--monster .entry__picture { aspect-ratio: 2 / 3; }
+.book__zoom { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.book__turn { display: block; width: 100%; min-height: 48px; border: 0; border-top: 1px solid var(--InkBronze);
+              background: var(--SlotBackground); color: var(--Gold); font: 700 1rem "Lato", sans-serif; cursor: pointer; }
+.book__turn::before { content: "\2039\00a0\00a0"; }
+.book__turn::after { content: "\00a0\00a0\203a"; }
+.book__large { width: min(94vw, 640px); max-height: 96vh; padding: 0; border: 0; background: none; }
+.book__large::backdrop { background: rgb(0 0 0 / 0.85); }
+.book__large .book__art { float: none; width: 100%; max-width: none; margin: 0; }
+.book__large .book__art .entry__picture { max-height: calc(96vh - 60px); }
+.book__large .book__zoom { cursor: zoom-out; }
 .book__empty { color: var(--InkSepia); }
 
 @media (max-width: 640px) {

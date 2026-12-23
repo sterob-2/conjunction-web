@@ -1,4 +1,4 @@
-// The compendium's search, filters, veils and links. The preview holds the book from the start; on the website it arrives
+// The compendium's search, filters, links and pictures. The preview holds the book from the start; on the website it arrives
 // only after the sign-in, when arena-gate.js has filled the results area.
 "use strict";
 
@@ -21,11 +21,14 @@ function applyFilters() {
         item.hidden = !matches(item);
         shown += item.hidden ? 0 : 1;
     }
+    document.querySelectorAll(".book__group").forEach(heading => heading.hidden = !hasShownEntry(heading));
     document.querySelector(".nothing").hidden = shown > 0;
 }
 
-function reveal(key) {
-    document.querySelectorAll(`[data-key="${key}"]`).forEach(element => element.classList.remove("is-veiled"));
+function hasShownEntry(heading) {
+    for (let row = heading.nextElementSibling; row && !row.matches(".book__group"); row = row.nextElementSibling)
+        if (!row.hidden) return true;
+    return false;
 }
 
 function selectTab(kind) {
@@ -47,6 +50,27 @@ function open(key) {
     if (window.matchMedia("(max-width: 640px)").matches) openPage.scrollIntoView();
 }
 
+function turnThePicture(art) {
+    const pictures = [...art.querySelectorAll(".book__zoom")];
+    const shown = pictures.findIndex(picture => !picture.hidden);
+    const next = pictures[(shown + 1) % pictures.length];
+    pictures.forEach(picture => picture.hidden = picture !== next);
+    art.querySelector(".book__turn").textContent = next.firstElementChild.alt;
+}
+
+function enlarge(art, large) {
+    large.replaceChildren(art.cloneNode(true));
+    large.showModal();
+}
+
+function onPictureClick(event) {
+    const large = document.querySelector(".book__large");
+    const art = event.target.closest(".book__art");
+    if (event.target.closest(".book__turn")) turnThePicture(art);
+    else if (large.open) large.close();
+    else if (art) enlarge(art, large);
+}
+
 function openFromAddress() {
     open(decodeURIComponent(location.hash.slice(1)));
 }
@@ -58,9 +82,8 @@ function start() {
         filters[control.dataset.filter] = control.value.trim().toLowerCase();
         applyFilters();
     }));
-    document.querySelectorAll(".book__art .tap-hint").forEach(hint =>
-        hint.addEventListener("click", () => reveal(hint.closest(".book__page").dataset.key)));
     document.querySelectorAll("[data-tab]").forEach(tab => tab.addEventListener("click", () => selectTab(tab.dataset.tab)));
+    document.addEventListener("click", onPictureClick);
     window.addEventListener("hashchange", openFromAddress);
     selectTab(document.querySelector("[data-tab]").dataset.tab);
     openFromAddress();

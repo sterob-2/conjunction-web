@@ -4,19 +4,66 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Compendium - Conjunction</title>
-<meta name="description" content="Every monster, item and skill of Conjunction: where they live, what they do and what they need.">
+<meta name="description" content="Every monster, item, skill and enchantment of Conjunction: where they live, what they do and what they need.">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <link rel="icon" href="/assets/img/favicon-32.png" sizes="32x32">
-<link rel="stylesheet" href="palette.css">
-<link rel="stylesheet" href="compendium.css">
-<script src="compendium.js" defer></script><script type="module" src="/assets/js/arena-gate.js"></script>
+<style>:root { --BackgroundDeep: #0e0c0aFF; --BorderMid: #524838FF; --Gold: #c9a55aFF; --GoldDim: #8a7a52FF; --SlotBackground: #1e1a16FF; --TextBone: #efe7d5FF; --TextBoneMid: #c6beaeFF; }
+/* The compendium's page around the book: fonts, heading and the sign-in panel (the website's arena-gate.js). */
+
+@font-face { font-family: "Cormorant Garamond"; font-weight: 700; font-display: swap; src: url(cormorantgaramond-bold.ttf); }
+@font-face { font-family: "Lato"; font-weight: 400; font-display: swap; src: url(lato-regular.ttf); }
+@font-face { font-family: "Lato"; font-weight: 700; font-display: swap; src: url(lato-bold.ttf); }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+    margin: 0;
+    background: var(--BackgroundDeep);
+    color: var(--TextBone);
+    font: 16px/1.5 "Lato", "Segoe UI", sans-serif;
+}
+.wrap { max-width: 1480px; margin: 0 auto; padding: 8px clamp(8px, 2vw, 32px) 32px; }
+h1, h2, h3 { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 700; line-height: 1.2; }
+h1 { margin: 0; color: var(--Gold); font-size: 2.2rem; }
+a { color: var(--Gold); }
+:focus-visible { outline: 3px solid var(--Gold); outline-offset: 2px; }
+.masthead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; padding: 4px 0 8px; }
+.site { display: flex; gap: 24px; }
+.site a { display: inline-flex; align-items: center; min-height: 48px; }
+
+@media (max-width: 899px) {
+    h1 { font-size: 1.7rem; }
+    .site { gap: 14px; font-size: 0.9rem; }
+}
+
+.arena-gate__panel {
+    max-width: 640px; margin: 24px auto; padding: 24px; text-align: center;
+    background: var(--SlotBackground); border: 1px solid var(--BorderMid); border-radius: 8px;
+}
+.arena-gate__panel h2 { margin: 0 0 12px; color: var(--Gold); font-size: 1.6rem; }
+.arena-gate__how { margin-bottom: 0; color: var(--TextBoneMid); font-size: 0.9rem; }
+.arena-gate .btn {
+    display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px;
+    border: 1px solid var(--GoldDim); border-radius: 6px; font-weight: 700; text-decoration: none;
+}
+</style>
 </head>
 <body>
 <main class="wrap">
-<nav class="site" aria-label="Site"><a href="/">Conjunction</a> <a href="/sign-in.html">Your account</a></nav>
-<h1>Compendium</h1>
+<header class="masthead"><h1>Compendium</h1>
+<nav class="site" aria-label="Site"><a href="/">Conjunction</a> <a href="/sign-in.html">Your account</a></nav></header>
 <section class="arena-gate" id="arena-gate" aria-labelledby="arena-gate-title"><div class="arena-gate__panel plate-panel-iron"><h2 id="arena-gate-title">Sign in to see the compendium</h2><p>The compendium is for the players of Conjunction. Sign in with the Google account you linked to your heroes in the game.</p><p class="arena-gate__line" id="arena-gate-line" role="status" aria-live="polite" hidden></p><a class="btn btn--primary" id="arena-gate-sign-in" href="/sign-in.html">Sign in with Google</a><p class="arena-gate__how">Not linked yet? In the game, open Settings, then Gameplay, then Account, and tap Link with Google.</p></div></section>
-<div id="arena-results" hidden data-results="compendium-web"></div>
+<div id="arena-results" hidden data-results="compendium-book"></div>
+<script>
+document.getElementById("arena-results").addEventListener("gate-opened", event => {
+    const brought = event.target.querySelector("script");
+    const running = document.createElement("script");
+    running.textContent = brought.textContent;
+    brought.replaceWith(running);
+});
+</script>
+<script type="module" src="/assets/js/arena-gate.js"></script>
 </main>
 </body>
 </html>

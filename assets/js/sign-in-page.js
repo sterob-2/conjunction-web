@@ -1,4 +1,4 @@
-// The sign-in page: Sign in with Google or with a code confirmed in the game, the player's arena names once signed in,
+// The sign-in page: Sign in with Google or with a code confirmed in the game, the names of the player's handed-in heroes once signed in,
 // and Sign out. The layout is all in sign-in.html; this only shows and hides its parts and fills the list and the code.
 // Google's script is fetched only after the player taps the page's own Sign in with Google, because it contacts Google
 // and keeps a cookie of its own here.
@@ -33,7 +33,7 @@ const LINES = Object.freeze({
     signedOut: "You are signed out.",
     googleUnreachable: "Google's sign-in could not be loaded. Check your connection and try again.",
     chooseAccount: "Now choose your Google account with Google's button.",
-    namesUnread: "You are signed in, but your arena names could not be read just now. Reload the page to try again.",
+    namesUnread: "You are signed in, but your heroes' names could not be read just now. Reload the page to try again.",
     unexpected: "Something went wrong on this page. Reload it to try again.",
     seeResults: "See the arena results",
 });
@@ -164,7 +164,7 @@ async function showSignedIn(session) {
     const read = await readArenaNames(session, net);
     if (round !== signInRound) return;
     if (!read.ok) {
-        console.warn("The arena names could not be read:", describe(read.answer));
+        console.warn("The heroes' names could not be read:", describe(read.answer));
         return say(LINES.namesUnread);
     }
     listArenaNames(read.names);

@@ -163,7 +163,7 @@ export function endsTheSession(failure) {
     return !isPassing(failure) && failure !== Failure.MISSING;
 }
 
-/** The arena names of the player's handed-in heroes, as the game wrote them into his entries; read only. */
+/** The names of the player's handed-in heroes (the entry's arena_name), as the game wrote them into his entries; read only. */
 export async function readArenaNames(session, net) {
     const query = ARENA_ENTRY_KEYS.map(key => `keys=${encodeURIComponent(key)}`).join("&");
     const read = await call(net, "GET", `${PLAYER_DATA}/${encodeURIComponent(session.playerId)}/items?${query}`,

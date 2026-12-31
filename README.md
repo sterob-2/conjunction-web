@@ -7,7 +7,7 @@ No framework, no build step: plain HTML, one stylesheet and a few small script m
 ```
 index.html            landing page
 sign-in.html          sign-in with the Google account linked in the game or a code confirmed on the phone; shows
-                      the player's arena names
+                      the names of the player's handed-in heroes
 c.html                the page a sign-in code's QR names: shows the code from behind the '#'
 privacy.html          privacy policy
 legal-notice.html     Impressum (§ 5 DDG)

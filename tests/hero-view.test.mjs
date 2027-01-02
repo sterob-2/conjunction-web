@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { backupLine, chestMessage, heroIndex, heroLinks, heroTitle, readWithWaitingLine } from "../assets/js/hero-view.js";
 import { nodeCard, wheelWidth } from "../assets/js/hero-wheel.js";
 import { chartedLabels, chestItem, loadWheel, pictureOf, renderPaperdoll } from "../assets/js/paperdoll.js";
-import { HERO_VIEW_KEPT_MILLISECONDS, forgetSession, readHeroViews, readHeroViewsKept } from "../assets/js/web-session.js";
+import { HERO_VIEW_KEPT_MILLISECONDS, HERO_VIEW_KEY, forgetSession, keepSession, readHeroViews, readHeroViewsKept } from "../assets/js/web-session.js";
 import { memoryStorage } from "./unity-fake.mjs";
 
 test("Cloud Code receives the access token and no player or hero identifier", async () => {
@@ -24,6 +24,12 @@ test("Cloud Code receives the access token and no player or hero identifier", as
 const HERO_VIEW = { heroes: [], wheelVersion: "1".repeat(64) };
 const SESSION = { playerId: "player-1", accessToken: "child-access" };
 
+function signedInStorage(playerId = SESSION.playerId) {
+    const storage = memoryStorage();
+    keepSession(storage, { playerId, sessionToken: "session", endsAt: 9e12 });
+    return storage;
+}
+
 function heroViewNet(now = { at: 1000 }) {
     const net = {
         calls: 0, now: () => now.at,
@@ -33,7 +39,7 @@ function heroViewNet(now = { at: 1000 }) {
 }
 
 test("the hero view read at sign-in is kept, so the hero page opened soon after makes no call", async () => {
-    const storage = memoryStorage(), now = { at: 1000 }, net = heroViewNet(now);
+    const storage = signedInStorage(), now = { at: 1000 }, net = heroViewNet(now);
     await readHeroViewsKept(SESSION, storage, net);
     now.at += HERO_VIEW_KEPT_MILLISECONDS - 1;
     assert.deepEqual(await readHeroViewsKept(SESSION, storage, net), { ok: true, view: HERO_VIEW });
@@ -41,7 +47,7 @@ test("the hero view read at sign-in is kept, so the hero page opened soon after 
 });
 
 test("a kept hero view that is too old, or another player's, is read anew", async () => {
-    const storage = memoryStorage(), now = { at: 1000 }, net = heroViewNet(now);
+    const storage = signedInStorage(), now = { at: 1000 }, net = heroViewNet(now);
     await readHeroViewsKept(SESSION, storage, net);
     await readHeroViewsKept({ ...SESSION, playerId: "player-2" }, storage, net);
     now.at += HERO_VIEW_KEPT_MILLISECONDS;
@@ -50,10 +56,10 @@ test("a kept hero view that is too old, or another player's, is read anew", asyn
 });
 
 test("a failed read keeps nothing, and Sign out forgets the kept hero view", async () => {
-    const storage = memoryStorage();
+    const storage = signedInStorage();
     const closed = { now: () => 1000, fetch: async () => new Response("{}", { status: 500 }) };
     assert.equal((await readHeroViewsKept(SESSION, storage, closed)).ok, false);
-    assert.equal(storage.items.size, 0);
+    assert.equal(storage.getItem(HERO_VIEW_KEY), null);
     const net = heroViewNet();
     await readHeroViewsKept(SESSION, storage, net);
     forgetSession(storage);
@@ -61,9 +67,20 @@ test("a failed read keeps nothing, and Sign out forgets the kept hero view", asy
     assert.equal(net.calls, 2);
 });
 
+test("a hero view that arrives after Sign out, or after another player signed in, is not kept", async () => {
+    const signedOutMeanwhile = signedInStorage();
+    const net = heroViewNet();
+    const reading = net.fetch;
+    net.fetch = async () => { forgetSession(signedOutMeanwhile); return reading(); };
+    for (const [storage, using] of [[signedOutMeanwhile, net], [signedInStorage("player-2"), heroViewNet()]]) {
+        assert.equal((await readHeroViewsKept(SESSION, storage, using)).ok, true);
+        assert.equal(storage.getItem(HERO_VIEW_KEY), null);
+    }
+});
+
 test("a storage that is full still hands back the read hero view", async t => {
     t.mock.method(console, "warn", () => {});
-    const storage = { ...memoryStorage(), setItem: () => { throw new Error("quota"); } };
+    const storage = { ...signedInStorage(), setItem: () => { throw new Error("quota"); } };
     assert.equal((await readHeroViewsKept(SESSION, storage, heroViewNet())).ok, true);
 });
 

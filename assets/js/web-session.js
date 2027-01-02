@@ -214,7 +214,8 @@ export async function readHeroViewsKept(session, storage, net) {
     const kept = keptHeroView(storage, session.playerId, net.now());
     if (kept) return { ok: true, view: kept };
     const read = await readHeroViews(session, net);
-    if (read.ok) keepHeroView(storage, session.playerId, read.view, net.now());
+    // Signing out while the answer was on its way leaves nothing behind: keep it only while this player's sign-in stands.
+    if (read.ok && readKept(storage)?.playerId === session.playerId) keepHeroView(storage, session.playerId, read.view, net.now());
     return read;
 }
 
